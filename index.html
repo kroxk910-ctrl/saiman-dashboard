@@ -3780,7 +3780,7 @@
           return;
         }
         if(!cols) return;
-        if(/^Итого\b/i.test(text.trim())){ stop = true; return; }
+        if(/^Итого\b/i.test(text.trim())) return;   // промежуточный итог склада — не конец отчёта, все склады читаем
         const nums = l.items.filter(t => isNum(t.s) && t.x >= (cols.have || cols.unit) - 6);
         const words = l.items.filter(t => !nums.includes(t));
         const code = words.filter(t => t.x < cols.name - 2).map(t => t.s.trim()).join(" ").trim();
@@ -3811,7 +3811,15 @@
       });
     });
     if(!cols) warnings.push("Не нашёл заголовок таблицы («Номенклатура», «В наличии»). Это точно отчёт «Остатки и доступность товаров»?");
-    return {items, warnings, fixedCodes};
+    // один артикул может стоять на нескольких складах — суммируем по всем складам
+    const byCode = new Map();
+    items.forEach(it => {
+      const k = it.code || ("name:" + it.name);
+      const ex = byCode.get(k);
+      if(ex){ ex.qty += it.qty; ex.available += it.available; ex.warehouses = (ex.warehouses || 1) + 1; }
+      else byCode.set(k, Object.assign({}, it, {warehouses: 1}));
+    });
+    return {items: [...byCode.values()], warnings, fixedCodes};
   }
   /*STOCKPARSER-END*/
   /*MOVPARSER-START*/
@@ -3846,7 +3854,7 @@
           return;
         }
         if(!cols) return;
-        if(/^Итого\b/i.test(text)){ stop = true; return; }
+        if(/^Итого\b/i.test(text)) return;   // итог склада — пропускаем, склады суммируются
         const nums = l.items.filter(t => isNum(t.s) && t.x >= (cols.start || cols.unit) - 6);
         const words = l.items.filter(t => !nums.includes(t));
         const colOf = t => {
