@@ -1101,6 +1101,19 @@
 
     /* остатки: компактнее, колонка с количеством всегда влезает */
     #stockTableHost th, #pricelistTableHost th{white-space:normal !important; font-size:12px;}
+    .gas-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:16px; margin-bottom:16px;}
+    @media (max-width:760px){ .gas-grid{grid-template-columns:minmax(0,1fr);} }
+    .gas-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px;}
+    .gas-title{font-weight:600; margin-bottom:12px; color:var(--ink);}
+    .gas-form label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim); margin-bottom:10px;}
+    .gas-form input, .gas-form select{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:14px; font-family:inherit;}
+    .gas-form .modal-btn{width:100%;}
+    .gas-note{font-size:12px; color:var(--ink-faint); margin:10px 0 0;}
+    .gas-table{width:100%; border-collapse:collapse; font-size:13px;}
+    .gas-table th, .gas-table td{padding:6px 8px; border-bottom:1px solid var(--line-soft); text-align:right; white-space:nowrap;}
+    .gas-table th:first-child, .gas-table td:first-child{text-align:left;}
+    .gas-table tfoot td{font-weight:600; border-top:1px solid var(--line); border-bottom:0;}
+    .gas-table td.left{text-align:left; white-space:normal;}
     #stockTableHost td.num{white-space:nowrap !important;}
     #stockTableHost td.code{white-space:nowrap !important;}
     #stockTableHost table{table-layout:auto; width:100%;}
@@ -1273,6 +1286,7 @@
     <button class="tab-btn" data-view="receipts" data-warehouse-only hidden>Приходы <span class="count" id="receiptsCount">—</span></button>
     <button class="tab-btn" data-view="adjustments" data-warehouse-only hidden>Корректировки <span class="count" id="adjCount">—</span></button>
     <button class="tab-btn" data-view="revision" data-warehouse-only hidden>Ревизия <span class="count" id="revCount">—</span></button>
+    <button class="tab-btn" data-view="gas">Газ <span class="count" id="gasCount">—</span></button>
     <button class="tab-btn" data-view="pricelist">Прайс-лист <span class="count" id="pricelistCount">—</span></button>
     <button class="tab-btn" data-view="analytics" data-analytics-tab hidden>Аналитика</button>
     <button class="tab-btn" data-view="finance" data-admin-only hidden>Финансы</button>
@@ -1543,6 +1557,40 @@
   </section>
 
   <!-- ============ PRICELIST VIEW ============ -->
+  <section class="view" id="view-gas">
+    <div class="gas-grid">
+      <div class="gas-card">
+        <div class="gas-title">Внести продажу счётчика</div>
+        <form id="gasForm" class="gas-form" autocomplete="off">
+          <label>Точка продажи<select name="gasPoint" required></select></label>
+          <label>Дата<input type="date" name="gasDate" required></label>
+          <label>Счётчик<select name="gasSize" required></select></label>
+          <label>Количество, шт<input type="number" name="gasQty" min="1" step="1" inputmode="numeric" required></label>
+          <label>Цена за штуку, ₸<input type="number" name="gasPrice" min="1" step="1" inputmode="numeric" required></label>
+          <label>Покупатель<input type="text" name="gasCustomer" maxlength="200" placeholder="физлицо или название компании"></label>
+          <button type="submit" class="modal-btn submit">Внести продажу</button>
+        </form>
+      </div>
+      <div class="gas-card">
+        <div class="gas-title">Продано и остаток по точкам</div>
+        <div id="gasSummaryHost"></div>
+        <p class="gas-note">Остаток по основному складу — из 1С. Остатки региональных точек появятся, когда у них будут свои склады в 1С (с декабря).</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <select id="gasFilter" aria-label="Фильтр по точке"><option value="all">Все точки</option></select>
+      <div class="toolbar-spacer"></div>
+      <span class="row-count" id="gasRowCount"></span>
+    </div>
+
+    <div class="table-wrap">
+      <div id="gasTableHost">
+        <div class="state-box"><div class="spinner"></div><div class="big">Загружаем продажи…</div></div>
+      </div>
+    </div>
+  </section>
+
   <section class="view" id="view-pricelist">
     <div class="stats" id="pricelistStats" hidden>
       <div class="stat"><div class="stat-label">Позиций</div><div class="stat-value" id="plStatTotal">—</div></div>
@@ -2599,7 +2647,7 @@
   // ---------- Server calls ----------
   // Свежие данные, пришедшие вместе с ответом (вход, любое действие) — следующему syncAll не нужен отдельный запрос
   let freshPayload = null;
-  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData"];
+  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData", "gasData"];
   // Google иногда сбоит: отдаёт свою HTML-страницу ошибки или теряет тело запроса (тогда отвечает как на простое
   // открытие ссылки — «Сервис работает»). Чтение в таких случаях тихо повторяем; запись — только если запрос
   // точно не дошёл до скрипта (второй случай), иначе сообщаем, чтобы не задвоить.
@@ -3241,6 +3289,110 @@
   }
 
   // ---------- Render: PRICELIST ----------
+  // ---------- Газ: счётчики газа по точкам продаж ----------
+  const GAS_POINTS = ["Основной склад", "Алматы QGA", "Шымкент QGA", "Туркестан QGA"];
+  const GAS_SIZES = [{code:"DD",size:"G4"},{code:"DC",size:"G6"},{code:"DE",size:"G10"},{code:"DQ",size:"G16"},{code:"DW",size:"G25"}];
+  let gasSales = null;      // null — ещё не загружали
+  let gasBusy = false;
+  const gasSortKey = d => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(d || ""); return m ? m[3] + m[2] + m[1] : ""; };
+  const gasRuToIso = d => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(d || ""); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+  const gasIsoToRu = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
+  const gasTodayIso = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+
+  async function loadGas(){
+    if(!currentUser) return;
+    try{
+      const r = await api("gasData", {});
+      gasSales = r.sales || [];
+    }catch(e){
+      showToast({title: "Газ: не загрузилось", body: e.message, kind: "warn"});
+    }
+    renderGas();
+  }
+
+  function gasFillForm(){
+    const form = document.getElementById("gasForm");
+    if(!form || form.gasPoint.options.length) return;
+    form.gasPoint.innerHTML = GAS_POINTS.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+    form.gasSize.innerHTML = GAS_SIZES.map(z => `<option value="${z.code}">${z.size} (код ${z.code})</option>`).join("");
+    form.gasDate.value = gasTodayIso();
+    const filt = document.getElementById("gasFilter");
+    filt.insertAdjacentHTML("beforeend", GAS_POINTS.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join(""));
+  }
+
+  function renderGas(){
+    if(!document.getElementById("view-gas")) return;
+    gasFillForm();
+    const sales = gasSales || [];
+    const cnt = document.getElementById("gasCount");
+    if(cnt) cnt.textContent = gasSales ? sales.length : "—";
+
+    // сводка: по каждой точке — штуки по размерам, всего и сумма; для основного склада — ещё остаток из 1С
+    const head = `<tr><th>Точка</th>${GAS_SIZES.map(z => `<th>${z.size}</th>`).join("")}<th>Всего, шт</th><th>Сумма, ₸</th></tr>`;
+    const rowFor = p => {
+      const mine = sales.filter(s => s.point === p);
+      const per = GAS_SIZES.map(z => mine.filter(s => s.code === z.code).reduce((a, s) => a + s.qty, 0));
+      const total = per.reduce((a, b) => a + b, 0), sum = mine.reduce((a, s) => a + s.sum, 0);
+      return `<tr><td>${esc(p)}</td>${per.map(n => `<td>${n ? fmtNum(n) : "—"}</td>`).join("")}<td>${fmtNum(total)}</td><td>${fmtNum(sum)}</td></tr>`;
+    };
+    const totalPer = GAS_SIZES.map(z => sales.filter(s => s.code === z.code).reduce((a, s) => a + s.qty, 0));
+    const stockRow = `<tr><td>Остаток, основной склад (1С)</td>${GAS_SIZES.map(z => `<td>${fmtNum(availOf(z.code))}</td>`).join("")}<td></td><td></td></tr>`;
+    document.getElementById("gasSummaryHost").innerHTML = gasSales === null
+      ? `<div class="state-box"><div class="spinner"></div></div>`
+      : `<table class="gas-table"><thead>${head}</thead><tbody>${GAS_POINTS.map(rowFor).join("")}</tbody>
+           <tfoot><tr><td>Всего продано</td>${totalPer.map(n => `<td>${fmtNum(n)}</td>`).join("")}<td>${fmtNum(totalPer.reduce((a, b) => a + b, 0))}</td><td>${fmtNum(sales.reduce((a, s) => a + s.sum, 0))}</td></tr>${stockRow}</tfoot></table>`;
+
+    // таблица продаж: новые сверху, с фильтром по точке
+    const filt = document.getElementById("gasFilter").value || "all";
+    const list = sales.slice().reverse().filter(s => filt === "all" || s.point === filt).slice(0, 300);
+    document.getElementById("gasRowCount").textContent = `показано ${list.length} из ${sales.length}`;
+    if(gasSales === null) return;
+    if(!list.length){
+      document.getElementById("gasTableHost").innerHTML = `<div class="state-box"><div class="big">Продаж пока нет</div><div class="small">Внесите первую продажу слева</div></div>`;
+      return;
+    }
+    const canDel = s => currentUser && (s.who === currentUser.name || isAdmin());
+    document.getElementById("gasTableHost").innerHTML = `<table class="gas-table">
+      <thead><tr><th>Дата</th><th class="left">Точка</th><th>Размер</th><th>Шт</th><th>Цена, ₸</th><th>Сумма, ₸</th><th class="left">Покупатель</th><th class="left">Внёс</th><th></th></tr></thead>
+      <tbody>${list.map(s => `<tr>
+        <td>${esc(s.date)}</td><td class="left">${esc(s.point)}</td><td>${esc(s.size)}</td><td>${fmtNum(s.qty)}</td>
+        <td>${fmtNum(s.price)}</td><td>${fmtNum(s.sum)}</td><td class="left">${esc(s.customer)}</td><td class="left">${esc(s.who)}</td>
+        <td>${canDel(s) ? `<button type="button" class="row-del" data-gasdel="${esc(s.id)}" title="Удалить (внесли по ошибке)">×</button>` : ""}</td>
+      </tr>`).join("")}</tbody></table>`;
+  }
+
+  async function submitGas(e){
+    e.preventDefault();
+    if(gasBusy) return;
+    const f = e.target, btn = f.querySelector('button[type="submit"]');
+    const payload = {
+      date: gasIsoToRu(f.gasDate.value), point: f.gasPoint.value, code: f.gasSize.value,
+      qty: f.gasQty.value, price: f.gasPrice.value, customer: f.gasCustomer.value.trim()
+    };
+    gasBusy = true; btn.disabled = true;
+    try{
+      await api("gasSaleAdd", payload);
+      f.gasQty.value = ""; f.gasPrice.value = ""; f.gasCustomer.value = "";
+      showToast({title: "Продажа внесена", body: `${payload.point} · ${payload.qty} шт`});
+      await loadGas();
+    }catch(err){
+      showToast({title: "Продажа не внесена", body: err.message, kind: "warn"});
+    }finally{
+      gasBusy = false; btn.disabled = false;
+    }
+  }
+
+  async function deleteGas(id){
+    if(!confirm("Удалить эту продажу? Строка останется в журнале с пометкой «удалено».")) return;
+    try{
+      await api("gasSaleDelete", {id});
+      showToast({title: "Продажа удалена"});
+      await loadGas();
+    }catch(err){
+      showToast({title: "Не удалилось", body: err.message, kind: "warn"});
+    }
+  }
+
   function renderPricelist(){
     let rows = pricelistRows.slice();
     const term = (document.getElementById("pricelistSearch").value||"").trim().toLowerCase();
@@ -4133,7 +4285,7 @@
     renderAdjustments();
     renderRevision();
     renderUnrealized();
-    renderPricelistStats(); renderPricelist();
+    renderPricelistStats(); renderPricelist(); renderGas();
     renderAnalytics();
     if(APP_MODE){ renderHome(); renderSections(); }
     fillCodeDatalist();
@@ -4822,6 +4974,13 @@
     finLoad();
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
+  document.querySelector('.tab-btn[data-view="gas"]').addEventListener("click", loadGas);
+  document.getElementById("gasForm").addEventListener("submit", submitGas);
+  document.getElementById("gasFilter").addEventListener("change", renderGas);
+  document.getElementById("gasTableHost").addEventListener("click", e => {
+    const b = e.target.closest("[data-gasdel]");
+    if(b) deleteGas(b.dataset.gasdel);
+  });
   finEl("finReload").addEventListener("click", () => finLoad());
   finEl("finPrev").addEventListener("click", () => { finMonth = finShift(finMonth, -1); finLoad(); });
   finEl("finNext").addEventListener("click", () => { finMonth = finShift(finMonth, 1); finLoad(); });
@@ -5346,7 +5505,7 @@
   const SECTION_META = {
     requests: ["clipboard-list", "Работа"], unrealized: ["receipt-off", "Работа"], stock: ["packages", "Работа"],
     receipts: ["truck-delivery", "Склад"], adjustments: ["adjustments-horizontal", "Склад"], revision: ["list-check", "Склад"],
-    pricelist: ["tag", "Справка и отчёты"], analytics: ["chart-bar", "Справка и отчёты"], finance: ["coin", "Справка и отчёты"]
+    gas: ["gauge", "Работа"], pricelist: ["tag", "Справка и отчёты"], analytics: ["chart-bar", "Справка и отчёты"], finance: ["coin", "Справка и отчёты"]
   };
   function renderSections(){
     const host = document.getElementById("sectionsHost");
