@@ -1101,19 +1101,6 @@
 
     /* остатки: компактнее, колонка с количеством всегда влезает */
     #stockTableHost th, #pricelistTableHost th{white-space:normal !important; font-size:12px;}
-    .gas-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:16px; margin-bottom:16px;}
-    @media (max-width:760px){ .gas-grid{grid-template-columns:minmax(0,1fr);} }
-    .gas-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px;}
-    .gas-title{font-weight:600; margin-bottom:12px; color:var(--ink);}
-    .gas-form label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim); margin-bottom:10px;}
-    .gas-form input, .gas-form select{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:14px; font-family:inherit;}
-    .gas-form .modal-btn{width:100%;}
-    .gas-note{font-size:12px; color:var(--ink-faint); margin:10px 0 0;}
-    .gas-table{width:100%; border-collapse:collapse; font-size:13px;}
-    .gas-table th, .gas-table td{padding:6px 8px; border-bottom:1px solid var(--line-soft); text-align:right; white-space:nowrap;}
-    .gas-table th:first-child, .gas-table td:first-child{text-align:left;}
-    .gas-table tfoot td{font-weight:600; border-top:1px solid var(--line); border-bottom:0;}
-    .gas-table td.left{text-align:left; white-space:normal;}
     #stockTableHost td.num{white-space:nowrap !important;}
     #stockTableHost td.code{white-space:nowrap !important;}
     #stockTableHost table{table-layout:auto; width:100%;}
@@ -1219,6 +1206,20 @@
 
   .item-name{width:100%; margin-top:6px; background:var(--bg); border:1px solid var(--wait); color:var(--ink); font-family:var(--sans); font-size:15px; padding:9px 12px; border-radius:7px; outline:none;}
   .item-name:focus{border-color:var(--accent);}
+  /* раздел «Газ» */
+    .gas-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:16px; margin-bottom:16px;}
+    @media (max-width:760px){ .gas-grid{grid-template-columns:minmax(0,1fr);} }
+    .gas-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px;}
+    .gas-title{font-weight:600; margin-bottom:12px; color:var(--ink);}
+    .gas-form label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim); margin-bottom:10px;}
+    .gas-form input, .gas-form select{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:14px; font-family:inherit;}
+    .gas-form .modal-btn{width:100%;}
+    .gas-note{font-size:12px; color:var(--ink-faint); margin:10px 0 0;}
+    .gas-table{width:100%; border-collapse:collapse; font-size:13px;}
+    .gas-table th, .gas-table td{padding:6px 8px; border-bottom:1px solid var(--line-soft); text-align:right; white-space:nowrap;}
+    .gas-table th:first-child, .gas-table td:first-child{text-align:left;}
+    .gas-table tfoot td{font-weight:600; border-top:1px solid var(--line); border-bottom:0;}
+    .gas-table td.left, .gas-table th.left{text-align:left; white-space:normal;}
 </style>
 </head>
 <body>
@@ -3293,6 +3294,7 @@
   const GAS_POINTS = ["Основной склад", "Алматы QGA", "Шымкент QGA", "Туркестан QGA"];
   const GAS_SIZES = [{code:"DD",size:"G4"},{code:"DC",size:"G6"},{code:"DE",size:"G10"},{code:"DQ",size:"G16"},{code:"DW",size:"G25"}];
   let gasSales = null;      // null — ещё не загружали
+  let gasErr = "";          // текст ошибки загрузки, если не получилось
   let gasBusy = false;
   const gasSortKey = d => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(d || ""); return m ? m[3] + m[2] + m[1] : ""; };
   const gasRuToIso = d => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(d || ""); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
@@ -3304,8 +3306,10 @@
     try{
       const r = await api("gasData", {});
       gasSales = r.sales || [];
+      gasErr = "";
     }catch(e){
-      showToast({title: "Газ: не загрузилось", body: e.message, kind: "warn"});
+      gasErr = e.message || "неизвестная ошибка";
+      showToast({title: "Газ: не загрузилось", body: gasErr, kind: "warn"});
     }
     renderGas();
   }
@@ -3338,7 +3342,7 @@
     const totalPer = GAS_SIZES.map(z => sales.filter(s => s.code === z.code).reduce((a, s) => a + s.qty, 0));
     const stockRow = `<tr><td>Остаток, основной склад (1С)</td>${GAS_SIZES.map(z => `<td>${fmtNum(availOf(z.code))}</td>`).join("")}<td></td><td></td></tr>`;
     document.getElementById("gasSummaryHost").innerHTML = gasSales === null
-      ? `<div class="state-box"><div class="spinner"></div></div>`
+      ? (gasErr ? `<div class="state-box"><div class="big">Газ не загрузился</div><div class="small">${esc(gasErr)}</div></div>` : `<div class="state-box"><div class="spinner"></div></div>`)
       : `<table class="gas-table"><thead>${head}</thead><tbody>${GAS_POINTS.map(rowFor).join("")}</tbody>
            <tfoot><tr><td>Всего продано</td>${totalPer.map(n => `<td>${fmtNum(n)}</td>`).join("")}<td>${fmtNum(totalPer.reduce((a, b) => a + b, 0))}</td><td>${fmtNum(sales.reduce((a, s) => a + s.sum, 0))}</td></tr>${stockRow}</tfoot></table>`;
 
@@ -3346,7 +3350,12 @@
     const filt = document.getElementById("gasFilter").value || "all";
     const list = sales.slice().reverse().filter(s => filt === "all" || s.point === filt).slice(0, 300);
     document.getElementById("gasRowCount").textContent = `показано ${list.length} из ${sales.length}`;
-    if(gasSales === null) return;
+    if(gasSales === null){
+      document.getElementById("gasTableHost").innerHTML = gasErr
+        ? `<div class="state-box"><div class="big">Продажи не загрузились</div><div class="small">${esc(gasErr)}. Обновите страницу или проверьте, развёрнут ли Apps Script (шаг 4).</div></div>`
+        : `<div class="state-box"><div class="spinner"></div><div class="big">Загружаем продажи…</div></div>`;
+      return;
+    }
     if(!list.length){
       document.getElementById("gasTableHost").innerHTML = `<div class="state-box"><div class="big">Продаж пока нет</div><div class="small">Внесите первую продажу слева</div></div>`;
       return;
