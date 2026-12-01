@@ -1229,7 +1229,8 @@
   .fn-lines td{white-space:nowrap;}
   .fn-edit{margin-left:6px; background:none; border:1px solid transparent; border-radius:6px; color:var(--ink-faint); cursor:pointer; padding:1px 5px; font-size:12px;}
   .fn-edit:hover,.fn-edit:focus-visible{color:var(--ink); border-color:var(--line);}
-  .fn-man{color:var(--ink-faint); margin-left:4px;}
+  .fn-man{color:var(--ink-faint); margin-left:4px;} .fn-man.deal{color:var(--accent);}
+  .fn-setp{flex-wrap:wrap; justify-content:flex-end;}
   .fn-in{width:120px; background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:13px var(--sans);}
   .fn-list{background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
   .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:90px minmax(0,1.3fr) minmax(0,1.6fr) 130px 130px 130px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
@@ -5298,8 +5299,11 @@
       <div class="s">${!r ? "считаю…" : miss ? `<b>без закупочной цены: ${fmtNum(miss)}</b> — нажмите, чтобы вписать` : "нажмите, чтобы посмотреть по позициям"}</div></button>`;
   }
   function finStockRefresh(){ const b = document.getElementById("fnStock"); if(b) b.outerHTML = finStockStat(); }
-  function finPriceInput(code, name, value){
-    return `<span class="fn-setp"><input class="fn-in" type="number" min="1" step="1" inputmode="numeric" placeholder="цена с НДС" value="${value ? esc(String(value)) : ""}" data-pcode="${esc(code)}" data-pname="${esc(name)}"><button type="button" class="adj-btn" data-psave="${esc(code)}">Сохранить</button></span>`;
+  // doc — реализация: тогда можно сохранить цену на весь прайс или только для этой сделки (скидка завода под сделку)
+  function finPriceInput(code, name, value, doc, isDeal){
+    const inp = `<input class="fn-in" type="number" min="1" step="1" inputmode="numeric" placeholder="цена с НДС" value="${value ? esc(String(value)) : ""}" data-pcode="${esc(code)}" data-pname="${esc(name)}"${doc ? ` data-pdoc="${esc(doc)}"` : ""}>`;
+    if(!doc) return `<span class="fn-setp">${inp}<button type="button" class="adj-btn" data-psave="list">Сохранить</button></span>`;
+    return `<span class="fn-setp">${inp}<button type="button" class="adj-btn" data-psave="list" title="Цена поменяется во всех реализациях и в стоимости склада">На весь прайс</button><button type="button" class="adj-btn" data-psave="deal" title="Только для этой реализации — например, скидка завода под сделку">Только эта сделка</button>${isDeal ? `<button type="button" class="adj-btn" data-psave="undeal" title="Вернуть обычную закупочную цену">Убрать цену сделки</button>` : ""}</span>`;
   }
   function finRender(){
     const priceInput = finPriceInput;
@@ -5322,7 +5326,7 @@
         <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
       ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
-        <td class="fn-pc">${l.price == null ? priceInput(l.code || l.name, l.name) : `${finMoney(l.price)}${l.manual ? ' <small class="fn-man" title="цена вписана вручную">вручную</small>' : ""}<button type="button" class="fn-edit" title="Изменить закупочную цену" data-pedit="${esc(l.code || l.name)}" data-pname="${esc(l.name)}" data-pval="${l.price}">✎</button>`}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
+        <td class="fn-pc">${l.price == null ? priceInput(l.code || l.name, l.name, "", d.doc) : `${finMoney(l.price)}${l.deal ? ' <small class="fn-man deal" title="цена только для этой реализации">сделка</small>' : l.manual ? ' <small class="fn-man" title="цена вписана вручную">вручную</small>' : ""}<button type="button" class="fn-edit" title="Изменить закупочную цену" data-pedit="${esc(l.code || l.name)}" data-pname="${esc(l.name)}" data-pval="${l.price}" data-pdoc="${esc(d.doc)}"${l.deal ? " data-pdeal=\"1\"" : ""}>✎</button>`}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
       </tbody></table></details>`).join("");
     document.getElementById("finStats").innerHTML = stats;
     host.innerHTML = missing + (v.docs.length ? `<div class="fn-list">
@@ -5338,21 +5342,25 @@
     const ed = e.target.closest("[data-pedit]");
     if(ed){
       const td = ed.closest("td");
-      td.innerHTML = finPriceInput(ed.dataset.pedit, ed.dataset.pname, ed.dataset.pval);
+      td.innerHTML = finPriceInput(ed.dataset.pedit, ed.dataset.pname, ed.dataset.pval, ed.dataset.pdoc, !!ed.dataset.pdeal);
       const inp = td.querySelector("input"); inp.focus(); inp.select();
       return;
     }
     const b = e.target.closest("[data-psave]");
     if(!b) return;
-    const inp = b.parentElement.querySelector("[data-pcode]"), price = Number(inp.value);
-    if(!(price > 0)){ showToast({title: "Впишите закупочную цену с НДС", kind: "warn"}); return; }
-    b.disabled = true;
+    const inp = b.parentElement.querySelector("[data-pcode]"), price = Number(inp.value), mode = b.dataset.psave;
+    if(mode !== "undeal" && !(price > 0)){ showToast({title: "Впишите закупочную цену с НДС", kind: "warn"}); return; }
+    b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
+    const code = inp.dataset.pcode, name = inp.dataset.pname, doc = inp.dataset.pdoc;
     try{
-      await api("setPurchasePrice", {code: inp.dataset.pcode, name: inp.dataset.pname, price});
-      showToast({title: `Цена ${inp.dataset.pcode}: ${fmtNum(price)} ₸ сохранена`});
+      if(mode === "deal") await api("finDealPrice", {doc, code, name, price});
+      else if(mode === "undeal") await api("finDealPrice", {doc, code, clear: true});
+      else await api("setPurchasePrice", {code, name, price});
+      showToast({title: mode === "deal" ? `${code}: ${fmtNum(price)} ₸ — только для этой сделки` : mode === "undeal" ? `${code}: цена сделки убрана` : `Цена ${code}: ${fmtNum(price)} ₸ сохранена на весь прайс`});
+      if(mode === "list") svLoadedAt = 0;
       await finLoad();
     }catch(err){
-      b.disabled = false;
+      b.parentElement.querySelectorAll("button").forEach(x => x.disabled = false);
       showToast({title: "Не удалось сохранить цену", body: err.message, kind: "warn"});
     }
   });
@@ -5364,6 +5372,7 @@
   document.getElementById("finHost").addEventListener("keydown", e => {
     if(e.key !== "Enter" || !e.target.matches("[data-pcode]")) return;
     e.preventDefault();
+    if(e.target.dataset.pdoc){ showToast({title: "Выберите: на весь прайс или только эта сделка", kind: "warn"}); return; }
     const b = e.target.parentElement.querySelector("[data-psave]"); if(b && !b.disabled) b.click();
   });
   document.querySelector('.tab-btn[data-view="gas"]').addEventListener("click", loadGas);
