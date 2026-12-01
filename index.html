@@ -1244,6 +1244,9 @@
   .fn-list{background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
   .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:90px minmax(0,1.2fr) minmax(0,1.5fr) 120px 120px 120px 120px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
   .fn-hdr{color:var(--ink-faint); font-size:11px; border-bottom:1px solid var(--line);}
+  .fn-sort{background:none; border:0; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer;} .fn-sort.n{text-align:right;}
+  .fn-sort:hover, .fn-sort:focus-visible{color:var(--ink);} .fn-sort.on{color:var(--accent);}
+  .fn-tools{margin:0 0 10px;} .fn-empty{padding:18px 14px; color:var(--ink-faint); font-size:13px; border-bottom:1px solid var(--line-soft);}
   .fn-doc > summary{list-style:none; cursor:pointer; border-bottom:1px solid var(--line-soft);}
   .fn-doc > summary::-webkit-details-marker{display:none;}
   .fn-doc > summary:hover{background:var(--panel-2);}
@@ -1661,6 +1664,19 @@
       <details class="sv-details" id="svMissBox" open hidden><summary id="svMissSum">Без закупочной цены</summary><div class="table-wrap" id="svMiss"></div></details>
       <details class="sv-details" id="svItemsBox" hidden><summary id="svItemsSum">По позициям</summary><div class="table-wrap" id="svTable"></div></details>
       <details class="sv-details" id="svHidBox" hidden><summary id="svHidSum">Скрытые</summary><div class="table-wrap" id="svHid"></div></details>
+    </div>
+    <div class="toolbar fn-tools" id="finTools" hidden>
+      <div class="search-box"><input type="text" id="finSearch" placeholder="Поиск: покупатель, заказ, реализация, код…" aria-label="Поиск по реализациям"></div>
+      <select id="finShipF" class="an-select" aria-label="Отгрузка">
+        <option value="">Все отгрузки</option><option value="shipped">Отгружены</option><option value="work">В работе на складе</option><option value="noreal">Без реализации</option>
+      </select>
+      <select id="finSortSel" class="an-select" aria-label="Сортировка">
+        <option value="date:-1">Сначала новые</option><option value="date:1">Сначала старые</option>
+        <option value="margin:-1">Вал: больше → меньше</option><option value="margin:1">Вал: меньше → больше</option>
+        <option value="mk:-1">Наценка: выше → ниже</option><option value="mk:1">Наценка: ниже → выше</option>
+        <option value="sale:-1">Продажа: больше → меньше</option><option value="client:1">Покупатель: А → Я</option>
+      </select>
+      <span class="row-count" id="finCount"></span>
     </div>
     <div id="finHost"><div class="state-box"><div class="spinner"></div><div class="big">Считаем вал…</div></div></div>
   </section>
@@ -5282,6 +5298,31 @@
   // Продажи — отчёт 1С «Валовая прибыль» (без НДС), закупка — прайс кат. A или вписанная цена (с НДС).
   // Вал = (продажная с НДС − закупочная) / 1,16, где продажная с НДС = выручка 1С × 1,16.
   let finView = null, finMonthPick = "", finLowOnly = false;
+  let finSort = {key: "date", dir: -1}, finQuery = "", finShipFilter = "";
+  const finShipKind = d => !d.real ? "noreal" : (d.ship && d.ship.shipped) ? "shipped" : (d.ship && !d.ship.noReq && d.ship.status !== "Отменена") ? "work" : "";
+  function finSortVal(d, key){
+    const dk = s => { const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(s || ""); return m ? m[3] + m[2] + m[1] : ""; };
+    switch(key){
+      case "date": return dk(d.date) + "|" + d.doc;
+      case "doc": return String(d.doc);
+      case "client": return String(d.client || "").toLowerCase();
+      case "ship": return ({noreal: 0, work: 1, "": 2, shipped: 3})[finShipKind(d)];
+      case "mk": { const m = d.missing ? null : finMarkup(d.margin, d.cost); return m == null ? -1e9 : m; }
+      default: return Number(d[key]) || 0;
+    }
+  }
+  function finVisibleDocs(v){
+    const q = finQuery.trim().toLowerCase();
+    const list = v.docs.filter(d => {
+      if(finLowOnly && !finDocLevel(d)) return false;
+      if(finShipFilter && finShipKind(d) !== finShipFilter) return false;
+      if(!q) return true;
+      const hay = [d.doc, d.client, d.real && d.real.no, d.ship && d.ship.req, d.ship && d.ship.point].concat(d.lines.map(l => l.code + " " + l.name)).join(" ").toLowerCase();
+      return q.split(/\s+/).every(w => hay.includes(w));
+    });
+    const {key, dir} = finSort;
+    return list.sort((a, b) => { const x = finSortVal(a, key), y = finSortVal(b, key); return (typeof x === "string" ? x.localeCompare(y, "ru") : x - y) * dir; });
+  }
   const FIN_LOW_MARKUP = 5;   // наценка ниже 5% — малодоходная сделка
   // наценка = вал (без НДС) ÷ закупка без НДС; null, если закупки нет или не у всех строк есть цена
   const finMarkup = (margin, cost) => cost > 0 ? margin * 1.16 / cost * 100 : null;
@@ -5366,7 +5407,13 @@
       ${v.missing.map(m => `<div class="fn-miss-r"><b>${esc(m.code || "без кода")}</b><span>${esc(m.name)}</span>${priceInput(m.code || m.name, m.name)}</div>`).join("")}</div>` : "";
     const lows = v.docs.filter(d => finDocLevel(d));
     if(!lows.length) finLowOnly = false;
-    const rows = v.docs.filter(d => !finLowOnly || finDocLevel(d)).map(d => { const lv = finDocLevel(d), mk = d.missing ? null : finMarkup(d.margin, d.cost); return `<details class="fn-doc${d.missing ? " miss" : ""}${lv ? " " + lv : ""}"><summary>
+    const shown = finVisibleDocs(v), filtered = shown.length !== v.docs.length;
+    const st = shown.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; return a; }, {sale: 0, cost: 0, margin: 0});
+    document.getElementById("finTools").hidden = !v.docs.length;
+    document.getElementById("finCount").textContent = filtered ? `${shown.length} из ${v.docs.length}` : "";
+    { const sel = document.getElementById("finSortSel"), val = finSort.key + ":" + finSort.dir; if([...sel.options].some(o => o.value === val)) sel.value = val; }
+    const hd = (key, label, cls) => { const on = finSort.key === key; return `<button type="button" class="fn-sort${cls ? " " + cls : ""}${on ? " on" : ""}" data-fsort="${key}" aria-sort="${on ? (finSort.dir > 0 ? "ascending" : "descending") : "none"}">${label}${on ? (finSort.dir > 0 ? " ↑" : " ↓") : ""}</button>`; };
+    const rows = shown.map(d => { const lv = finDocLevel(d), mk = d.missing ? null : finMarkup(d.margin, d.cost); return `<details class="fn-doc${d.missing ? " miss" : ""}${lv ? " " + lv : ""}"><summary>
         <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}
         <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}${mk != null ? `<small class="mk" title="Наценка: вал ÷ закупка без НДС">${finPct(mk)}</small>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
@@ -5377,16 +5424,21 @@
     const lowBar = lows.length ? `<div class="fn-low"><span>${lows.length === 1 ? "1 сделка" : lows.length + (lows.length < 5 ? " сделки" : " сделок")} с наценкой ниже ${FIN_LOW_MARKUP}% или в минус — проверьте закупочные цены</span>
       <button type="button" class="fn-plan-edit" data-lowtoggle>${finLowOnly ? "показать все" : "показать только их"}</button></div>` : "";
     host.innerHTML = missing + lowBar + (v.docs.length ? `<div class="fn-list">
-      <div class="fn-hdr"><span>Дата</span><span>Документ</span><span>Покупатель</span><span>Склад</span><span class="n">Продажа с НДС</span><span class="n">Закупка</span><span class="n">Вал</span></div>
-      ${rows}
-      <div class="fn-tot"><span></span><span>${finLowOnly ? "Показаны только сделки с низкой наценкой" : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span class="n">${finMoney(t.sale)}</span><span class="n">${finMoney(t.cost)}</span><span class="n">${finMoney(t.margin)}${finLowOnly ? "" : (() => { const m = finMarkup(t.margin, t.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
+      <div class="fn-hdr">${hd("date", "Дата")}${hd("doc", "Документ")}${hd("client", "Покупатель")}${hd("ship", "Склад")}${hd("sale", "Продажа с НДС", "n")}${hd("cost", "Закупка", "n")}${hd("margin", "Вал", "n")}</div>
+      ${rows || `<div class="fn-empty">Ничего не нашлось — измените поиск или фильтр</div>`}
+      <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
     </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
   document.getElementById("finReloadBtn").addEventListener("click", () => finLoad());
+  document.getElementById("finSearch").addEventListener("input", e => { finQuery = e.target.value; if(finView) finRender(); });
+  document.getElementById("finShipF").addEventListener("change", e => { finShipFilter = e.target.value; if(finView) finRender(); });
+  document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
   document.getElementById("finHost").addEventListener("click", async e => {
     if(e.target.closest("[data-lowtoggle]")){ finLowOnly = !finLowOnly; finRender(); return; }
+    const so = e.target.closest("[data-fsort]");
+    if(so){ const k = so.dataset.fsort; finSort = finSort.key === k ? {key: k, dir: -finSort.dir} : {key: k, dir: ["client", "doc"].includes(k) ? 1 : -1}; finRender(); return; }
     const ed = e.target.closest("[data-pedit]");
     if(ed){
       const td = ed.closest("td");
