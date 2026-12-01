@@ -1221,6 +1221,10 @@
   button.fn-stat .s b{color:var(--accent); font-weight:600;}
   .fn-stat .l{color:var(--ink-dim); font-size:12px;} .fn-stat .v{font-size:24px; font-weight:700; color:var(--ink); margin-top:4px;} .fn-stat .s{color:var(--ink-faint); font-size:12px; margin-top:2px;}
   .fn-stat.main .v{color:var(--ok);}
+  .fn-plan-row{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:13px; color:var(--ink);}
+  .fn-plan-row b{font-size:15px;}
+  .fn-plan-edit{background:none; border:0; padding:0; color:var(--accent); font:inherit; font-size:12px; cursor:pointer; text-decoration:underline; text-underline-offset:2px;}
+  .fn-bar{height:6px; border-radius:3px; background:var(--panel-2); margin:6px 0 4px; overflow:hidden;} .fn-bar i{display:block; height:100%; background:var(--ok); border-radius:3px;}
   .fn-miss{background:var(--wait-bg); border:1px solid var(--wait); border-radius:12px; padding:12px 14px; margin-bottom:14px;}
   .fn-miss-h{font-weight:600; color:var(--wait); margin-bottom:8px;}
   .fn-miss-r{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:6px 0; border-top:1px solid var(--line-soft); color:var(--ink); font-size:13px;}
@@ -5302,6 +5306,23 @@
     const cls = sh.shipped ? "ok" : sh.status === "Отменена" ? "bad" : "wait";
     return `<span class="fn-ship ${cls}" title="Заявка на склад ${esc(sh.req || "")}">${esc(sh.status)}${sh.shipped && sh.shipDate ? `<small>${esc(sh.shipDate)}</small>` : sh.req ? `<small>заявка ${esc(sh.req)}</small>` : ""}</span>`;
   }
+  // Вал за месяц и выполнение плана
+  function finPlanStat(v){
+    const t = v.total, plan = Number(v.plan) || 0, pct = plan ? Math.round(t.margin / plan * 100) : 0;
+    const now = new Date(), curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    let pace = "";
+    if(v.month === curMonth && t.margin > 0){
+      const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), day = now.getDate();
+      if(day < days) pace = `в таком темпе к концу месяца ≈ ${finMoney(Math.round(t.margin / day * days))}`;
+    }
+    const planLine = plan
+      ? `<div class="fn-plan-row"><span><b>${pct}%</b> плана ${finMoney(plan)}</span><button type="button" class="fn-plan-edit" data-planedit="${plan}">изменить</button></div>
+         <div class="fn-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(pct, 100)}"><i style="width:${Math.max(0, Math.min(pct, 100))}%"></i></div>
+         <div class="s">${t.margin >= plan ? `план выполнен, сверх плана ${finMoney(t.margin - plan)}` : `до плана ${finMoney(plan - t.margin)}`}${pace ? " · " + pace : ""}</div>`
+      : `<div class="fn-plan-row"><span class="s">план на месяц не задан</span><button type="button" class="fn-plan-edit" data-planedit="">указать план</button></div>${pace ? `<div class="s">${pace}</div>` : ""}`;
+    return `<div class="fn-stat main" id="fnPlan"><div class="l">Вал за месяц (чистая прибыль)</div><div class="v">${finMoney(t.margin)}</div>${planLine}
+      ${t.missingLines ? `<div class="s">без строк, где нет закупочной цены</div>` : ""}</div>`;
+  }
   function finStockStat(){
     const open = document.getElementById("stockValueCard").classList.contains("open"), r = svLast;
     const miss = r && r.missing ? r.missing.length : 0;
@@ -5328,7 +5349,7 @@
     const stats = `<div class="fn-stats">
       <div class="fn-stat"><div class="l">Продажи с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций</div></div>
       ${finStockStat()}
-      <div class="fn-stat main"><div class="l">Вал за месяц (чистая прибыль)</div><div class="v">${finMoney(t.margin)}</div><div class="s">${t.missingLines ? "без строк, где нет закупочной цены" : "(продажная − закупочная) ÷ 1,16"}</div></div>
+      ${finPlanStat(v)}
     </div>`;
     const missing = v.missing.length ? `<div class="fn-miss"><div class="fn-miss-h">Нет закупочной цены — впишите, вал пересчитается</div>
       ${v.missing.map(m => `<div class="fn-miss-r"><b>${esc(m.code || "без кода")}</b><span>${esc(m.name)}</span>${priceInput(m.code || m.name, m.name)}</div>`).join("")}</div>` : "";
@@ -5375,7 +5396,27 @@
       showToast({title: "Не удалось сохранить цену", body: err.message, kind: "warn"});
     }
   });
-  document.getElementById("finStats").addEventListener("click", e => {
+  document.getElementById("finStats").addEventListener("click", async e => {
+    const pe = e.target.closest("[data-planedit]");
+    if(pe){
+      const row = pe.closest(".fn-plan-row");
+      row.innerHTML = `<span class="fn-setp"><input class="fn-in" type="number" min="0" step="1000" inputmode="numeric" placeholder="план по валу, ₸" value="${esc(pe.dataset.planedit)}" id="fnPlanIn"><button type="button" class="adj-btn" data-plansave>Сохранить</button></span>`;
+      const i = document.getElementById("fnPlanIn"); i.focus(); i.select();
+      i.addEventListener("keydown", k => { if(k.key === "Enter"){ k.preventDefault(); row.querySelector("[data-plansave]").click(); } else if(k.key === "Escape") finRender(); });
+      return;
+    }
+    const ps = e.target.closest("[data-plansave]");
+    if(ps){
+      const plan = Number(document.getElementById("fnPlanIn").value);
+      if(!(plan >= 0)){ showToast({title: "Впишите план числом", kind: "warn"}); return; }
+      ps.disabled = true;
+      try{
+        await api("finSetPlan", {month: finView.month, plan});
+        finView.plan = plan; finRender();
+        showToast({title: plan ? `План на ${finMonthName(finView.month)}: ${fmtNum(plan)} ₸` : "План убран"});
+      }catch(err){ ps.disabled = false; showToast({title: "Не удалось сохранить план", body: err.message, kind: "warn"}); }
+      return;
+    }
     if(!e.target.closest("#fnStock")) return;
     const c = document.getElementById("stockValueCard");
     c.classList.toggle("open"); finStockRefresh();
