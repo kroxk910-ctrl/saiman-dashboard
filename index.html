@@ -851,6 +851,7 @@
   .adj-delta{font-family:var(--mono); font-weight:600; white-space:nowrap;}
   .adj-delta.minus{color:var(--danger);} .adj-delta.plus{color:var(--ok);}
   .adj-actions{display:flex; gap:6px; flex-wrap:wrap;}
+  .adj-btn.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
   .adj-btn{font:inherit; font-size:14px; padding:4px 9px; border-radius:6px; border:1px solid var(--line); background:var(--panel-2); color:var(--ink); cursor:pointer;}
   .adj-btn:hover{border-color:var(--accent);}
   .adj-status{font-size:14px; color:var(--ink-dim);}
@@ -1242,11 +1243,23 @@
   .fn-setp{flex-wrap:wrap; justify-content:flex-end;}
   .fn-in{width:120px; background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:13px var(--sans);}
   .fn-list{background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
-  .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:90px minmax(0,1.2fr) minmax(0,1.5fr) 120px 120px 120px 120px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
+  .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:84px minmax(0,1.1fr) minmax(0,1.3fr) 108px 108px 112px 112px 112px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
   .fn-hdr{color:var(--ink-faint); font-size:11px; border-bottom:1px solid var(--line);}
   .fn-sort{background:none; border:0; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer;} .fn-sort.n{text-align:right;}
   .fn-sort:hover, .fn-sort:focus-visible{color:var(--ink);} .fn-sort.on{color:var(--accent);}
-  .fn-tools{margin:0 0 10px;} .fn-empty{padding:18px 14px; color:var(--ink-faint); font-size:13px; border-bottom:1px solid var(--line-soft);}
+  .fn-tools{margin:0 0 10px;}
+  .fn-payform{display:grid; grid-template-columns:130px minmax(0,1fr) 150px; gap:10px; align-items:end; margin:0 0 14px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel);}
+  .fn-payform label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim);} .fn-payform label.wide{grid-column:1/-1;}
+  .fn-payform input{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:14px var(--sans);}
+  .fn-payform-acts{grid-column:1/-1; display:flex; gap:8px;}
+  .fn-payblock{margin:0 0 10px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:var(--panel); padding:8px 12px;}
+  .fn-payblock.bad{border-left-color:var(--danger);} .fn-payblock > summary{cursor:pointer; font-size:13px; font-weight:600; color:var(--ink);}
+  .fn-payrow{display:grid; grid-template-columns:84px 120px minmax(0,1fr) minmax(0,auto) auto; gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line-soft); font-size:13px; color:var(--ink);}
+  .fn-payrow .n{text-align:right; font-weight:600;} .fn-payw small{display:block; color:var(--ink-faint); font-size:11px;}
+  .fn-payhow{color:var(--ink-faint); font-size:12px;} .fn-payrow.un .fn-setp select{max-width:320px;}
+  .fn-pays{padding:4px 10px 10px; font-size:12px;} .fn-pays > b{display:block; color:var(--ink-dim); font-weight:600; margin:4px 0 2px;}
+  .fn-totpaid{color:var(--ink-dim); font-weight:500; font-size:12px;}
+  @media (max-width:860px){ .fn-payform{grid-template-columns:minmax(0,1fr);} .fn-payrow{grid-template-columns:1fr 1fr;} .fn-payw, .fn-payrow .fn-setp, .fn-payhow{grid-column:1/-1;} } .fn-empty{padding:18px 14px; color:var(--ink-faint); font-size:13px; border-bottom:1px solid var(--line-soft);}
   .fn-doc > summary{list-style:none; cursor:pointer; border-bottom:1px solid var(--line-soft);}
   .fn-doc > summary::-webkit-details-marker{display:none;}
   .fn-doc > summary:hover{background:var(--panel-2);}
@@ -1645,7 +1658,14 @@
   <!-- ============ FINANCE VIEW (админ и руководитель, вход по коду из Telegram) ============ -->
   <section class="view" id="view-finance">
     <div class="fn-head"><h2>Вал по реализациям</h2><select id="finMonthSel" aria-label="Месяц"></select>
-      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><span class="fn-upd" id="finUpd"></span></div>
+      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payAddBtn">+ Оплата вручную</button><span class="fn-upd" id="finUpd"></span></div>
+    <form class="fn-payform" id="payForm" hidden autocomplete="off">
+      <label>Дата<input type="text" name="date" placeholder="дд.мм.гггг" inputmode="numeric" required></label>
+      <label>Плательщик<input type="text" name="payer" placeholder="ТОО «…»" required></label>
+      <label>Сумма, ₸<input type="number" name="amount" min="1" step="0.01" inputmode="decimal" required></label>
+      <label class="wide">Назначение платежа<input type="text" name="purpose" placeholder="Оплата по заказу клиента № 0010-001427 …"></label>
+      <div class="fn-payform-acts"><button type="submit" class="adj-btn primary">Добавить оплату</button><button type="button" class="adj-btn" id="payFormCancel">Отмена</button></div>
+    </form>
     <div id="finStats"></div>
     <div class="sv-card" id="stockValueCard">
       <div class="sv-head">
@@ -1667,6 +1687,9 @@
     </div>
     <div class="toolbar fn-tools" id="finTools" hidden>
       <div class="search-box"><input type="text" id="finSearch" placeholder="Поиск: покупатель, заказ, реализация, код…" aria-label="Поиск по реализациям"></div>
+      <select id="finPayF" class="an-select" aria-label="Оплата">
+        <option value="">Все оплаты</option><option value="paid">Оплачены</option><option value="part">Частично</option><option value="unpaid">Не оплачены</option>
+      </select>
       <select id="finShipF" class="an-select" aria-label="Отгрузка">
         <option value="">Все отгрузки</option><option value="shipped">Отгружены</option><option value="work">В работе на складе</option><option value="noreal">Без реализации</option>
       </select>
@@ -5298,7 +5321,38 @@
   // Продажи — отчёт 1С «Валовая прибыль» (без НДС), закупка — прайс кат. A или вписанная цена (с НДС).
   // Вал = (продажная с НДС − закупочная) / 1,16, где продажная с НДС = выручка 1С × 1,16.
   let finView = null, finMonthPick = "", finLowOnly = false;
-  let finSort = {key: "date", dir: -1}, finQuery = "", finShipFilter = "";
+  let finSort = {key: "date", dir: -1}, finQuery = "", finShipFilter = "", finPayFilter = "";
+  // оплата заказа: paid — оплачен (допуск 1 ₸), part — частично, unpaid — нет оплат
+  const finPayKind = d => { const paid = Number(d.paid) || 0; return paid >= d.sale - 1 && d.sale > 0 ? "paid" : paid > 0 ? "part" : "unpaid"; };
+  function finDocPays(d){
+    if(!d.pays || !d.pays.length) return "";
+    return `<div class="fn-pays"><b>Оплаты</b>${d.pays.map(p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}</span><span class="fn-payhow">${esc(p.how)}</span>
+      <span>${p.manual ? `<button type="button" class="fn-plan-edit" data-payunpin="${esc(p.id)}">открепить</button>` : ""}${p.src === "вручную" ? ` <button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span></div>`).join("")}</div>`;
+  }
+  function finPayBlocks(v){
+    if(!v.pay) return v.payError ? `<div class="fn-low">Оплаты не загрузились: ${esc(v.payError)}</div>` : "";
+    let h = "";
+    if(v.pay.waiting.length) h += `<details class="fn-payblock bad" open><summary>Оплачено — реализации нет (${v.pay.waiting.length})</summary>
+      ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(/^\d+-\d+$/.test(w.no) ? w.no.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-") : w.no)}</b> · ${esc(w.payer)}</span><span class="fn-payhow">в 1С нет реализации по этому заказу</span><span></span></div>`).join("")}</details>`;
+    if(v.pay.unallocated.length) h += `<details class="fn-payblock" open><summary>Неразнесённые оплаты (${v.pay.unallocated.length}) — закрепите за заказом</summary>
+      ${v.pay.unallocated.map(p => `<div class="fn-payrow un"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}<small>${esc(p.why)}</small></span>
+        <span class="fn-setp"><select class="an-select" data-payorder="${esc(p.id)}" aria-label="Заказ для оплаты">${finOrderOptions(v, p.payer)}</select><button type="button" class="adj-btn" data-payattach="${esc(p.id)}">Закрепить</button>${p.src === "вручную" ? `<button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span></div>`).join("")}</details>`;
+    return h;
+  }
+  function finPayCell(d, v){
+    const k = finPayKind(d), paid = Number(d.paid) || 0;
+    if(!(v.pay && v.pay.count)) return `<span class="fn-ship none" title="Оплат ещё не загружали">—</span>`;
+    if(k === "paid") return `<span class="fn-ship ok">Оплачен${d.pays && d.pays.length ? `<small>${esc(d.pays[d.pays.length - 1].date)}</small>` : ""}</span>`;
+    if(k === "part") return `<span class="fn-ship wait">Частично<small>ост. ${finMoney(d.sale - paid)}</small></span>`;
+    return `<span class="fn-ship none">не оплачен</span>`;
+  }
+  // заказы для закрепления оплаты: сначала того же плательщика, потом неоплаченные
+  function finOrderOptions(v, payer){
+    const words = String(payer || "").toLowerCase().replace(/[«»"']/g, " ").split(/\s+/).filter(w => w.length > 2 && !/^(тоо|ип|ао|too)$/.test(w));
+    const same = o => words.some(w => String(o.client).toLowerCase().includes(w));
+    const list = (v.pay ? v.pay.orders : []).slice().sort((a, b) => (same(b) - same(a)) || ((a.paid < a.sale - 1 ? 0 : 1) - (b.paid < b.sale - 1 ? 0 : 1)));
+    return `<option value="">— выберите заказ —</option>` + list.slice(0, 200).map(o => `<option value="${esc(o.key)}">${esc(o.no)} · ${esc(o.date)} · ${esc(o.client)} · ${finMoney(o.sale)}${o.paid ? ` (оплачено ${finMoney(o.paid)})` : ""}</option>`).join("");
+  }
   const finShipKind = d => !d.real ? "noreal" : (d.ship && d.ship.shipped) ? "shipped" : (d.ship && !d.ship.noReq && d.ship.status !== "Отменена") ? "work" : "";
   function finSortVal(d, key){
     const dk = s => { const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(s || ""); return m ? m[3] + m[2] + m[1] : ""; };
@@ -5307,6 +5361,7 @@
       case "doc": return String(d.doc);
       case "client": return String(d.client || "").toLowerCase();
       case "ship": return ({noreal: 0, work: 1, "": 2, shipped: 3})[finShipKind(d)];
+      case "pay": return d.sale > 0 ? (Number(d.paid) || 0) / d.sale : 0;
       case "mk": { const m = d.missing ? null : finMarkup(d.margin, d.cost); return m == null ? -1e9 : m; }
       default: return Number(d[key]) || 0;
     }
@@ -5316,6 +5371,7 @@
     const list = v.docs.filter(d => {
       if(finLowOnly && !finDocLevel(d)) return false;
       if(finShipFilter && finShipKind(d) !== finShipFilter) return false;
+      if(finPayFilter && finPayKind(d) !== finPayFilter) return false;
       if(!q) return true;
       const hay = [d.doc, d.client, d.real && d.real.no, d.ship && d.ship.req, d.ship && d.ship.point].concat(d.lines.map(l => l.code + " " + l.name)).join(" ").toLowerCase();
       return q.split(/\s+/).every(w => hay.includes(w));
@@ -5399,7 +5455,7 @@
     document.getElementById("finUpd").textContent = v.loadedAt ? "продажи из 1С на " + v.loadedAt : "";
     const t = v.total;
     const stats = `<div class="fn-stats">
-      <div class="fn-stat"><div class="l">Продажи с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций</div></div>
+      <div class="fn-stat"><div class="l">Продажи с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций${v.pay && v.pay.count ? ` · поступило ${finMoney(v.pay.monthIn)}` : ""}</div></div>
       ${finStockStat()}
       ${finPlanStat(v)}
     </div>`;
@@ -5408,35 +5464,69 @@
     const lows = v.docs.filter(d => finDocLevel(d));
     if(!lows.length) finLowOnly = false;
     const shown = finVisibleDocs(v), filtered = shown.length !== v.docs.length;
-    const st = shown.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; return a; }, {sale: 0, cost: 0, margin: 0});
+    const st = shown.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; a.paid += Number(d.paid) || 0; return a; }, {sale: 0, cost: 0, margin: 0, paid: 0});
     document.getElementById("finTools").hidden = !v.docs.length;
     document.getElementById("finCount").textContent = filtered ? `${shown.length} из ${v.docs.length}` : "";
     { const sel = document.getElementById("finSortSel"), val = finSort.key + ":" + finSort.dir; if([...sel.options].some(o => o.value === val)) sel.value = val; }
     const hd = (key, label, cls) => { const on = finSort.key === key; return `<button type="button" class="fn-sort${cls ? " " + cls : ""}${on ? " on" : ""}" data-fsort="${key}" aria-sort="${on ? (finSort.dir > 0 ? "ascending" : "descending") : "none"}">${label}${on ? (finSort.dir > 0 ? " ↑" : " ↓") : ""}</button>`; };
     const rows = shown.map(d => { const lv = finDocLevel(d), mk = d.missing ? null : finMarkup(d.margin, d.cost); return `<details class="fn-doc${d.missing ? " miss" : ""}${lv ? " " + lv : ""}"><summary>
-        <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}
+        <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}${finPayCell(d, v)}
         <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}${mk != null ? `<small class="mk" title="Наценка: вал ÷ закупка без НДС">${finPct(mk)}</small>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
       ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
         <td class="fn-pc">${l.price == null ? priceInput(l.code || l.name, l.name, "", d.doc) : `${finMoney(l.price)}${l.deal ? ' <small class="fn-man deal" title="цена только для этой реализации">сделка</small>' : l.manual ? ' <small class="fn-man" title="цена вписана вручную">вручную</small>' : ""}<button type="button" class="fn-edit" title="Изменить закупочную цену" data-pedit="${esc(l.code || l.name)}" data-pname="${esc(l.name)}" data-pval="${l.price}" data-pdoc="${esc(d.doc)}"${l.deal ? " data-pdeal=\"1\"" : ""}>✎</button>`}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
-      </tbody></table></details>`; }).join("");
+      </tbody></table>${finDocPays(d)}</details>`; }).join("");
     document.getElementById("finStats").innerHTML = stats;
     const lowBar = lows.length ? `<div class="fn-low"><span>${lows.length === 1 ? "1 сделка" : lows.length + (lows.length < 5 ? " сделки" : " сделок")} с наценкой ниже ${FIN_LOW_MARKUP}% или в минус — проверьте закупочные цены</span>
       <button type="button" class="fn-plan-edit" data-lowtoggle>${finLowOnly ? "показать все" : "показать только их"}</button></div>` : "";
-    host.innerHTML = missing + lowBar + (v.docs.length ? `<div class="fn-list">
-      <div class="fn-hdr">${hd("date", "Дата")}${hd("doc", "Документ")}${hd("client", "Покупатель")}${hd("ship", "Склад")}${hd("sale", "Продажа с НДС", "n")}${hd("cost", "Закупка", "n")}${hd("margin", "Вал", "n")}</div>
+    host.innerHTML = finPayBlocks(v) + missing + lowBar + (v.docs.length ? `<div class="fn-list">
+      <div class="fn-hdr">${hd("date", "Дата")}${hd("doc", "Документ")}${hd("client", "Покупатель")}${hd("ship", "Склад")}${hd("pay", "Оплата")}${hd("sale", "Продажа с НДС", "n")}${hd("cost", "Закупка", "n")}${hd("margin", "Вал", "n")}</div>
       ${rows || `<div class="fn-empty">Ничего не нашлось — измените поиск или фильтр</div>`}
-      <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
+      <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span>${v.pay && v.pay.count ? `<small class="fn-totpaid">оплачено ${finMoney(st.paid)}</small>` : ""}</span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
     </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
   document.getElementById("finReloadBtn").addEventListener("click", () => finLoad());
   document.getElementById("finSearch").addEventListener("input", e => { finQuery = e.target.value; if(finView) finRender(); });
   document.getElementById("finShipF").addEventListener("change", e => { finShipFilter = e.target.value; if(finView) finRender(); });
+  document.getElementById("finPayF").addEventListener("change", e => { finPayFilter = e.target.value; if(finView) finRender(); });
+  document.getElementById("payAddBtn").addEventListener("click", () => {
+    const f = document.getElementById("payForm"); f.hidden = !f.hidden;
+    if(!f.hidden){ const d = new Date(); f.date.value = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; f.payer.focus(); }
+  });
+  document.getElementById("payFormCancel").addEventListener("click", () => { const f = document.getElementById("payForm"); f.reset(); f.hidden = true; });
+  document.getElementById("payForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector("[type=submit]");
+    const body = {date: f.date.value.trim(), payer: f.payer.value.trim(), amount: Number(f.amount.value), purpose: f.purpose.value.trim()};
+    if(!/^\d{2}\.\d{2}\.\d{4}$/.test(body.date)){ showToast({title: "Дата в формате дд.мм.гггг", kind: "warn"}); return; }
+    btn.disabled = true;
+    try{ await api("payAdd", body); showToast({title: `Оплата ${fmtNum(body.amount)} ₸ добавлена`}); f.reset(); f.hidden = true; await finLoad(); }
+    catch(err){ showToast({title: "Не удалось добавить оплату", body: err.message, kind: "warn"}); }
+    finally{ btn.disabled = false; }
+  });
   document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
   document.getElementById("finHost").addEventListener("click", async e => {
     if(e.target.closest("[data-lowtoggle]")){ finLowOnly = !finLowOnly; finRender(); return; }
+    const pa = e.target.closest("[data-payattach]"), pu = e.target.closest("[data-payunpin]"), pd = e.target.closest("[data-paydel]");
+    if(pa || pu || pd){
+      e.preventDefault();
+      let action = "payAttach", body, done;
+      if(pa){
+        const sel = pa.parentElement.querySelector("[data-payorder]");
+        if(!sel.value){ showToast({title: "Выберите заказ", kind: "warn"}); return; }
+        body = {id: pa.dataset.payattach, order: sel.value}; done = "Оплата закреплена";
+      }else if(pu){ body = {id: pu.dataset.payunpin, order: ""}; done = "Оплата откреплена"; }
+      else{
+        if(pd.dataset.sure !== "1"){ pd.dataset.sure = "1"; pd.textContent = "точно удалить?"; return; }
+        action = "payDelete"; body = {id: pd.dataset.paydel}; done = "Оплата удалена";
+      }
+      const b = pa || pu || pd; b.disabled = true;
+      try{ await api(action, body); showToast({title: done}); await finLoad(); }
+      catch(err){ b.disabled = false; showToast({title: "Не получилось", body: err.message, kind: "warn"}); }
+      return;
+    }
     const so = e.target.closest("[data-fsort]");
     if(so){ const k = so.dataset.fsort; finSort = finSort.key === k ? {key: k, dir: -finSort.dir} : {key: k, dir: ["client", "doc"].includes(k) ? 1 : -1}; finRender(); return; }
     const ed = e.target.closest("[data-pedit]");
