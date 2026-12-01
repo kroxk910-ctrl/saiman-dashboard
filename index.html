@@ -1207,19 +1207,96 @@
   .item-name{width:100%; margin-top:6px; background:var(--bg); border:1px solid var(--wait); color:var(--ink); font-family:var(--sans); font-size:15px; padding:9px 12px; border-radius:7px; outline:none;}
   .item-name:focus{border-color:var(--accent);}
   /* раздел «Газ» */
-    .gas-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:16px; margin-bottom:16px;}
-    @media (max-width:760px){ .gas-grid{grid-template-columns:minmax(0,1fr);} }
-    .gas-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px;}
-    .gas-title{font-weight:600; margin-bottom:12px; color:var(--ink);}
-    .gas-form label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim); margin-bottom:10px;}
-    .gas-form input, .gas-form select{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:14px; font-family:inherit;}
-    .gas-form .modal-btn{width:100%;}
-    .gas-note{font-size:12px; color:var(--ink-faint); margin:10px 0 0;}
-    .gas-table{width:100%; border-collapse:collapse; font-size:13px;}
-    .gas-table th, .gas-table td{padding:6px 8px; border-bottom:1px solid var(--line-soft); text-align:right; white-space:nowrap;}
-    .gas-table th:first-child, .gas-table td:first-child{text-align:left;}
-    .gas-table tfoot td{font-weight:600; border-top:1px solid var(--line); border-bottom:0;}
-    .gas-table td.left, .gas-table th.left{text-align:left; white-space:normal;}
+  .gz-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
+  .gz-head h2{font-size:18px; margin:0; font-weight:700; color:var(--ink);}
+  .gz-head select{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font:14px var(--sans);}
+  .gz-upd{color:var(--ink-faint); font-size:12px; margin-left:auto;}
+  .gz-card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px;}
+  .gz-label{color:var(--ink-dim); font-size:12px; margin-bottom:6px;}
+  .gz-big{font-size:32px; font-weight:700; line-height:1.05; letter-spacing:-0.5px; color:var(--ink);}
+  .gz-big small{font-size:15px; font-weight:500; color:var(--ink-dim); margin-left:4px; letter-spacing:0;}
+  .gz-sub{color:var(--ink-dim); font-size:13px; margin-top:4px;}
+  .gz-total{display:grid; grid-template-columns:1fr 1.2fr 1.6fr; margin-bottom:16px; padding:0;}
+  .gz-total > div{padding:18px 20px; min-width:0;}
+  .gz-total > div + div{border-left:1px solid var(--line-soft);}
+  .gz-split{display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--panel-2); margin:12px 0 10px;}
+  .gz-split .ul{background:var(--accent);} .gz-split .fl{background:var(--purple);} .gz-split .un{background:var(--ink-faint);}
+  .gz-legend{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .gz-legend .k{display:flex; align-items:center; gap:6px; color:var(--ink-dim); font-size:12px;}
+  .gz-dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+  .gz-legend .v{font-size:18px; font-weight:600; margin-top:2px; color:var(--ink);}
+  .gz-legend .s{color:var(--ink-dim); font-size:12px;}
+  .gz-sizes{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-top:10px;}
+  .gz-size{background:var(--panel-2); border-radius:10px; padding:8px 10px;}
+  .gz-size .n{font-size:12px; color:var(--ink-dim);} .gz-size .q{font-size:20px; font-weight:600; color:var(--ink);}
+  .gz-size.low .q, .gz-tab td.low{color:var(--wait);} .gz-size.zero .q, .gz-tab td.zero{color:var(--danger);}
+  .gz-points{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px;}
+  .gz-pt{display:flex; flex-direction:column; gap:14px; min-width:0;}
+  .gz-pt h3{font-size:16px; margin:0; font-weight:700; color:var(--ink);}
+  .gz-pt .wh{color:var(--ink-faint); font-size:12px; margin-top:2px;}
+  .gz-sold{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+  .gz-sold .q{font-size:26px; font-weight:700; color:var(--ink);} .gz-sold .sum{color:var(--ink-dim); font-size:13px;}
+  .gz-uf{display:flex; gap:6px;}
+  .gz-pill{flex:1; border-radius:8px; padding:6px 8px; font-size:12px;}
+  .gz-pill b{display:block; font-size:16px; margin-top:1px;}
+  .gz-pill.ul{background:var(--accent-dim); color:var(--accent-hover);} .gz-pill.fl{background:var(--purple-bg); color:var(--purple);}
+  .gz-tab{width:100%; border-collapse:collapse; font-size:14px;}
+  table.gz-tab{min-width:0;}
+  .gz-scroll{overflow-x:auto;}
+  .gz-tab td.l, .gz-tab th.l{white-space:normal !important;}   /* общий min-width таблиц на телефоне здесь не нужен */
+  .gz-tab th{color:var(--ink-faint); font-weight:500; font-size:11px; text-align:right; padding:0 6px 6px 0;}
+  .gz-tab td{padding:7px 6px 7px 0; border-top:1px solid var(--line-soft); text-align:right; color:var(--ink);}
+  .gz-tab th:first-child, .gz-tab td:first-child{text-align:left;}
+  .gz-tab td:first-child{font-weight:600;} .gz-tab td.st{font-weight:600;} .gz-tab td.sd{color:var(--ink-dim);}
+  .gz-tab .l{text-align:left !important; white-space:normal;}
+  .gz-nodata{color:var(--ink-faint); font-size:12px;}
+  details.gz-pin{background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:16px;}
+  details.gz-pin.need{border-color:var(--wait);}
+  details.gz-pin > summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; padding:14px 18px; font-weight:600; color:var(--ink); flex-wrap:wrap;}
+  details.gz-pin > summary::-webkit-details-marker{display:none;}
+  details.gz-pin > summary .chev{margin-left:auto; color:var(--ink-faint); transition:transform .15s;}
+  details.gz-pin[open] > summary .chev{transform:rotate(180deg);}
+  .gz-cnt{border-radius:999px; padding:2px 9px; font-size:12px; font-weight:600;}
+  .gz-cnt.warn{background:var(--wait-bg); color:var(--wait);} .gz-cnt.ok{background:var(--ok-bg); color:var(--ok);}
+  .gz-hint{color:var(--ink-dim); font-weight:400; font-size:13px;}
+  .gz-list{padding:0 18px 12px;}
+  .gz-row{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,.8fr) 150px 130px 110px; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line-soft); font-size:13px; color:var(--ink);}
+  .gz-row .doc b{display:block; font-size:14px;} .gz-row .doc span, .gz-row .dim{color:var(--ink-dim); font-size:12px;}
+  .gz-row .why{color:var(--wait); font-size:12px;}
+  .gz-f{width:100%; background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px; font:14px var(--sans);}
+  .gz-btn{background:var(--accent); color:var(--accent-ink); border:0; border-radius:8px; padding:9px 10px; font:600 13px var(--sans); cursor:pointer;}
+  .gz-btn:disabled{opacity:.5; cursor:default;}
+  .gz-tag{border-radius:6px; padding:2px 7px; font-size:11px; font-weight:600; white-space:nowrap;}
+  .gz-tag.a{background:var(--ok-bg); color:var(--ok);} .gz-tag.m{background:var(--accent-dim); color:var(--accent-hover);}
+  .gz-tag.w{background:var(--wait-bg); color:var(--wait);} .gz-tag.r{background:var(--danger-bg); color:var(--danger);}
+  .gz-moves{margin-top:16px;}
+  .gz-moves-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+  .gz-moves-head h3{font-size:16px; margin:0; color:var(--ink);}
+  .gz-routes{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-bottom:14px;}
+  .gz-route{background:var(--panel-2); border-radius:10px; padding:10px 12px;}
+  .gz-route .r{font-size:12px; color:var(--ink-dim);} .gz-route .q{font-size:20px; font-weight:600; margin-top:2px; color:var(--ink);}
+  .gz-mform{display:grid; grid-template-columns:140px minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) 110px; gap:10px; align-items:end; padding:12px; border:1px dashed var(--line); border-radius:10px; margin-bottom:14px;}
+  .gz-mform label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim);}
+  .gz-qty{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px;}
+  .gz-qty label{font-size:11px;}
+  .gz-arrow{color:var(--ink-faint); padding:0 4px;}
+  .gz-del{background:none; border:0; color:var(--ink-faint); font-size:16px; cursor:pointer; padding:2px 6px;}
+  .gz-del:hover{color:var(--danger);}
+  .gz-empty{color:var(--ink-faint); font-size:13px; padding:8px 0;}
+  @media (max-width:1100px){
+    .gz-points{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .gz-total{grid-template-columns:1fr 1fr;} .gz-total > div:last-child{grid-column:1/-1; border-left:0; border-top:1px solid var(--line-soft);}
+    .gz-mform{grid-template-columns:repeat(3,minmax(0,1fr));} .gz-mform .wide{grid-column:1/-1;}
+  }
+  @media (max-width:760px){
+    .gz-points, .gz-total{grid-template-columns:minmax(0,1fr);}
+    .gz-total > div + div{border-left:0; border-top:1px solid var(--line-soft);}
+    .gz-big{font-size:28px;} .gz-size{padding:6px;} .gz-size .q{font-size:17px;} .gz-sizes{gap:6px;}
+    .gz-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 10px;}
+    .gz-row .doc, .gz-row .span2{grid-column:1/-1;}
+    .gz-mform{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .gz-mform .wide, .gz-mform .gz-btn{grid-column:1/-1;}
+    .gz-tab .hide-m{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -1559,37 +1636,8 @@
 
   <!-- ============ PRICELIST VIEW ============ -->
   <section class="view" id="view-gas">
-    <div class="gas-grid">
-      <div class="gas-card">
-        <div class="gas-title">Внести продажу счётчика</div>
-        <form id="gasForm" class="gas-form" autocomplete="off">
-          <label>Точка продажи<select name="gasPoint" required></select></label>
-          <label>Дата<input type="date" name="gasDate" required></label>
-          <label>Счётчик<select name="gasSize" required></select></label>
-          <label>Количество, шт<input type="number" name="gasQty" min="1" step="1" inputmode="numeric" required></label>
-          <label>Цена за штуку, ₸<input type="number" name="gasPrice" min="1" step="1" inputmode="numeric" required></label>
-          <label>Покупатель<input type="text" name="gasCustomer" maxlength="200" placeholder="физлицо или название компании"></label>
-          <button type="submit" class="modal-btn submit">Внести продажу</button>
-        </form>
-      </div>
-      <div class="gas-card">
-        <div class="gas-title">Продано и остаток по точкам</div>
-        <div id="gasSummaryHost"></div>
-        <p class="gas-note">Остаток по основному складу — из 1С. Остатки региональных точек появятся, когда у них будут свои склады в 1С (с декабря).</p>
-      </div>
-    </div>
-
-    <div class="toolbar">
-      <select id="gasFilter" aria-label="Фильтр по точке"><option value="all">Все точки</option></select>
-      <div class="toolbar-spacer"></div>
-      <span class="row-count" id="gasRowCount"></span>
-    </div>
-
-    <div class="table-wrap">
-      <div id="gasTableHost">
-        <div class="state-box"><div class="spinner"></div><div class="big">Загружаем продажи…</div></div>
-      </div>
-    </div>
+    <div class="gz-head"><h2>Газовые счётчики</h2><select id="gasMonth" aria-label="Месяц"></select><span class="gz-upd" id="gasUpd"></span></div>
+    <div id="gasHost"><div class="state-box"><div class="spinner"></div><div class="big">Загружаем газ…</div></div></div>
   </section>
 
   <section class="view" id="view-pricelist">
@@ -1935,6 +1983,7 @@
     if(r.includes("админ") || r.includes("admin")) return "admin";
     if(r.includes("руковод") || r.includes("директор") || r.includes("director")) return "director";
     if(r.includes("завед") || r.includes("склад")) return "warehouse";
+    if(r.includes("газ")) return "gas";   // менеджер газа: права менеджера + раздел «Газ»
     return "manager";
   }
   // Права склада есть у заведующего и у админа; админ дополнительно видит служебные функции.
@@ -3290,23 +3339,24 @@
   }
 
   // ---------- Render: PRICELIST ----------
-  // ---------- Газ: счётчики газа по точкам продаж ----------
-  const GAS_POINTS = ["Основной склад", "Алматы QGA", "Шымкент QGA", "Туркестан QGA"];
-  const GAS_SIZES = [{code:"DD",size:"G4"},{code:"DC",size:"G6"},{code:"DE",size:"G10"},{code:"DQ",size:"G16"},{code:"DW",size:"G25"}];
-  let gasSales = null;      // null — ещё не загружали
-  let gasErr = "";          // текст ошибки загрузки, если не получилось
+  // ---------- Газ: счётчики газа по точкам ----------
+  // Данные собирает сервер (gasData): остатки по складам 1С, реализации из ведомости, покупатель и сумма — из отчёта продаж.
+  let gasView = null;        // null — ещё не загружали
+  let gasErr = "";
   let gasBusy = false;
-  const gasSortKey = d => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(d || ""); return m ? m[3] + m[2] + m[1] : ""; };
-  const gasRuToIso = d => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(d || ""); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+  let gasMonthSel = "";      // "" — текущий месяц
+  const GAS_MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
   const gasIsoToRu = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
   const gasTodayIso = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+  const gasSum = a => a.reduce((x, y) => x + y, 0);
+  const gasLow = q => q === 0 ? "zero" : q <= 3 ? "low" : "";
+  const gasMoney = n => n == null ? "—" : fmtNum(n) + " ₸";
 
   async function loadGas(){
     if(!currentUser) return;
     try{
-      const r = await api("gasData", {});
-      gasSales = r.sales || [];
-      gasErr = "";
+      const r = await api("gasData", gasMonthSel ? {month: gasMonthSel} : {});
+      gasView = r; gasErr = "";
     }catch(e){
       gasErr = e.message || "неизвестная ошибка";
       showToast({title: "Газ: не загрузилось", body: gasErr, kind: "warn"});
@@ -3314,92 +3364,148 @@
     renderGas();
   }
 
-  function gasFillForm(){
-    const form = document.getElementById("gasForm");
-    if(!form || form.gasPoint.options.length) return;
-    form.gasPoint.innerHTML = GAS_POINTS.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
-    form.gasSize.innerHTML = GAS_SIZES.map(z => `<option value="${z.code}">${z.size} (код ${z.code})</option>`).join("");
-    form.gasDate.value = gasTodayIso();
-    const filt = document.getElementById("gasFilter");
-    filt.insertAdjacentHTML("beforeend", GAS_POINTS.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join(""));
+  function gasFillMonths(){
+    const sel = document.getElementById("gasMonth");
+    if(!sel || sel.options.length) return;
+    const d = new Date(), opts = [];
+    for(let i = 0; i < 12; i++){
+      const y = d.getFullYear(), m = d.getMonth();
+      opts.push(`<option value="${y}-${String(m+1).padStart(2,"0")}">${GAS_MONTHS[m]} ${y}</option>`);
+      d.setDate(1); d.setMonth(m - 1);
+    }
+    sel.innerHTML = opts.join("");
   }
 
   function renderGas(){
-    if(!document.getElementById("view-gas")) return;
-    gasFillForm();
-    const sales = gasSales || [];
+    const host = document.getElementById("gasHost");
+    if(!host || !currentUser) return;
+    gasFillMonths();
+    const v = gasView;
     const cnt = document.getElementById("gasCount");
-    if(cnt) cnt.textContent = gasSales ? sales.length : "—";
-
-    // сводка: по каждой точке — штуки по размерам, всего и сумма; для основного склада — ещё остаток из 1С
-    const head = `<tr><th>Точка</th>${GAS_SIZES.map(z => `<th>${z.size}</th>`).join("")}<th>Всего, шт</th><th>Сумма, ₸</th></tr>`;
-    const rowFor = p => {
-      const mine = sales.filter(s => s.point === p);
-      const per = GAS_SIZES.map(z => mine.filter(s => s.code === z.code).reduce((a, s) => a + s.qty, 0));
-      const total = per.reduce((a, b) => a + b, 0), sum = mine.reduce((a, s) => a + s.sum, 0);
-      return `<tr><td>${esc(p)}</td>${per.map(n => `<td>${n ? fmtNum(n) : "—"}</td>`).join("")}<td>${fmtNum(total)}</td><td>${fmtNum(sum)}</td></tr>`;
-    };
-    const totalPer = GAS_SIZES.map(z => sales.filter(s => s.code === z.code).reduce((a, s) => a + s.qty, 0));
-    const stockRow = `<tr><td>Остаток, основной склад (1С)</td>${GAS_SIZES.map(z => `<td>${fmtNum(availOf(z.code))}</td>`).join("")}<td></td><td></td></tr>`;
-    document.getElementById("gasSummaryHost").innerHTML = gasSales === null
-      ? (gasErr ? `<div class="state-box"><div class="big">Газ не загрузился</div><div class="small">${esc(gasErr)}</div></div>` : `<div class="state-box"><div class="spinner"></div></div>`)
-      : `<table class="gas-table"><thead>${head}</thead><tbody>${GAS_POINTS.map(rowFor).join("")}</tbody>
-           <tfoot><tr><td>Всего продано</td>${totalPer.map(n => `<td>${fmtNum(n)}</td>`).join("")}<td>${fmtNum(totalPer.reduce((a, b) => a + b, 0))}</td><td>${fmtNum(sales.reduce((a, s) => a + s.sum, 0))}</td></tr>${stockRow}</tfoot></table>`;
-
-    // таблица продаж: новые сверху, с фильтром по точке
-    const filt = document.getElementById("gasFilter").value || "all";
-    const list = sales.slice().reverse().filter(s => filt === "all" || s.point === filt).slice(0, 300);
-    document.getElementById("gasRowCount").textContent = `показано ${list.length} из ${sales.length}`;
-    if(gasSales === null){
-      document.getElementById("gasTableHost").innerHTML = gasErr
-        ? `<div class="state-box"><div class="big">Продажи не загрузились</div><div class="small">${esc(gasErr)}. Обновите страницу или проверьте, развёрнут ли Apps Script (шаг 4).</div></div>`
-        : `<div class="state-box"><div class="spinner"></div><div class="big">Загружаем продажи…</div></div>`;
+    if(!v){
+      if(cnt) cnt.textContent = "—";
+      host.innerHTML = gasErr
+        ? `<div class="state-box"><div class="big">Газ не загрузился</div><div class="small">${esc(gasErr)}</div></div>`
+        : `<div class="state-box"><div class="spinner"></div><div class="big">Загружаем газ…</div></div>`;
       return;
     }
-    if(!list.length){
-      document.getElementById("gasTableHost").innerHTML = `<div class="state-box"><div class="big">Продаж пока нет</div><div class="small">Внесите первую продажу слева</div></div>`;
+    if(!Array.isArray(v.stock) || !Array.isArray(v.moves)){
+      host.innerHTML = `<div class="state-box"><div class="big">Сервер ещё на старой версии</div><div class="small">Раздел «Газ» обновился — нужна новая версия Apps Script.</div></div>`;
       return;
     }
-    const canDel = s => currentUser && (s.who === currentUser.name || isAdmin());
-    document.getElementById("gasTableHost").innerHTML = `<table class="gas-table">
-      <thead><tr><th>Дата</th><th class="left">Точка</th><th>Размер</th><th>Шт</th><th>Цена, ₸</th><th>Сумма, ₸</th><th class="left">Покупатель</th><th class="left">Внёс</th><th></th></tr></thead>
-      <tbody>${list.map(s => `<tr>
-        <td>${esc(s.date)}</td><td class="left">${esc(s.point)}</td><td>${esc(s.size)}</td><td>${fmtNum(s.qty)}</td>
-        <td>${fmtNum(s.price)}</td><td>${fmtNum(s.sum)}</td><td class="left">${esc(s.customer)}</td><td class="left">${esc(s.who)}</td>
-        <td>${canDel(s) ? `<button type="button" class="row-del" data-gasdel="${esc(s.id)}" title="Удалить (внесли по ошибке)">×</button>` : ""}</td>
-      </tr>`).join("")}</tbody></table>`;
+    const P = v.points, S = v.sizes, pName = k => (P.find(p => p.key === k) || {}).name || "—";
+    const sold = v.sales.filter(s => s.kind === "sale");
+    const need = sold.filter(s => s.need);
+    if(cnt) cnt.textContent = need.length ? need.length : sold.length;
+    const upd = v.stockAt.filter(Boolean)[0];
+    document.getElementById("gasUpd").textContent = upd ? "остатки из 1С на " + upd : "";
+
+    const qtyOf = s => gasSum(s.items);
+    const bySize = (list, i) => gasSum(list.map(s => s.items[i]));
+    const selPoint = (cur, attr) => `<select class="gz-f" ${attr}><option value="">— точка —</option>${P.map(p => `<option value="${p.key}"${p.key === cur ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>`;
+    const selType = (cur, attr) => `<select class="gz-f" ${attr}><option value="">— юр. или физ. —</option><option value="ul"${cur === "ul" ? " selected" : ""}>Юр. лицо</option><option value="fl"${cur === "fl" ? " selected" : ""}>Физ. лицо</option></select>`;
+
+    // 1) требуют закрепления
+    const pinHtml = need.length ? `<details class="gz-pin need" open>
+      <summary>Требуют закрепления <span class="gz-cnt warn">${need.length}</span><span class="gz-hint">система не смогла сама определить точку или покупателя</span><span class="chev">▾</span></summary>
+      <div class="gz-list">${need.map(s => `<div class="gz-row" data-no="${esc(s.no)}">
+        <div class="doc"><b>Реализация ${esc(s.short)} от ${esc(s.date.slice(0,5))}</b><span>${esc(s.client || "покупатель не найден в отчёте продаж")}</span></div>
+        <div><div>${esc(s.itemsText)}</div><div class="why">${esc(s.why)}</div></div>
+        <div>${gasMoney(s.sum)}</div>
+        ${v.canEdit ? `${selPoint(s.point, 'data-gzpoint')}${selType(s.type, 'data-gztype')}<button type="button" class="gz-btn" data-gzpin="${esc(s.no)}">Закрепить</button>`
+                    : `<div class="dim span2">закрепит менеджер газа</div>`}
+      </div>`).join("")}</div></details>` : "";
+
+    // 2) общий блок
+    const ul = sold.filter(s => s.type === "ul"), fl = sold.filter(s => s.type === "fl"), un = sold.filter(s => !s.type);
+    const q = list => gasSum(list.map(qtyOf)), money = list => list.some(s => s.sum != null) ? gasSum(list.map(s => s.sum || 0)) : null;
+    const totalQ = q(sold);
+    const known = v.stock.filter(Boolean);
+    const stockBySize = S.map((_, i) => gasSum(known.map(st => st[i])));
+    const totalHtml = `<section class="gz-card gz-total">
+      <div><div class="gz-label">Продано за месяц</div><div class="gz-big">${fmtNum(totalQ)}<small>шт</small></div><div class="gz-sub">${money(sold) == null ? "сумма появится из отчёта продаж" : gasMoney(money(sold)) + " без НДС"}</div></div>
+      <div><div class="gz-label">Кому продано</div>
+        <div class="gz-split">${totalQ ? `<div class="ul" style="width:${q(ul)/totalQ*100}%"></div><div class="fl" style="width:${q(fl)/totalQ*100}%"></div><div class="un" style="flex:1"></div>` : ""}</div>
+        <div class="gz-legend">
+          <div><div class="k"><span class="gz-dot" style="background:var(--accent)"></span>Юр. лица</div><div class="v">${fmtNum(q(ul))} шт</div><div class="s">${gasMoney(money(ul))}</div></div>
+          <div><div class="k"><span class="gz-dot" style="background:var(--purple)"></span>Физ. лица</div><div class="v">${fmtNum(q(fl))} шт</div><div class="s">${gasMoney(money(fl))}</div></div>
+        </div>${un.length ? `<div class="gz-sub">не определено: ${fmtNum(q(un))} шт</div>` : ""}</div>
+      <div><div class="gz-label">Остаток всего, по точкам из 1С</div><div class="gz-big">${fmtNum(gasSum(stockBySize))}<small>шт</small></div>
+        <div class="gz-sizes">${S.map((s, i) => `<div class="gz-size ${gasLow(stockBySize[i])}"><div class="n">${s}</div><div class="q">${fmtNum(stockBySize[i])}</div></div>`).join("")}</div></div>
+    </section>`;
+
+    // 3) карточки точек
+    const cards = P.map((p, pi) => {
+      const mine = sold.filter(s => s.point === p.key), ret = v.sales.filter(s => s.kind === "return" && s.point === p.key);
+      const st = v.stock[pi];
+      return `<article class="gz-card gz-pt">
+        <div><h3>${esc(p.name)}</h3><div class="wh">1С: ${esc(p.wh)}</div></div>
+        <div><div class="gz-label">Продано за месяц</div><div class="gz-sold"><span class="q">${fmtNum(q(mine))} шт</span><span class="sum">${gasMoney(money(mine))}</span></div>
+          ${ret.length ? `<div class="gz-sub">возвраты: ${fmtNum(q(ret))} шт</div>` : ""}</div>
+        <div class="gz-uf"><div class="gz-pill ul">Юр. лица<b>${fmtNum(q(mine.filter(s => s.type === "ul")))} шт</b></div><div class="gz-pill fl">Физ. лица<b>${fmtNum(q(mine.filter(s => s.type === "fl")))} шт</b></div></div>
+        <table class="gz-tab"><thead><tr><th>Размер</th><th>Остаток</th><th>Продано</th></tr></thead>
+          <tbody>${S.map((s, i) => `<tr><td>${s}</td><td class="st ${st ? gasLow(st[i]) : ""}">${st ? fmtNum(st[i]) : "—"}</td><td class="sd">${fmtNum(bySize(mine, i))}</td></tr>`).join("")}</tbody></table>
+        ${st ? "" : `<div class="gz-nodata">Склада пока нет в отчёте 1С «QMT Остатки»</div>`}
+      </article>`;
+    }).join("");
+
+    // 4) перемещения
+    const mv = v.moves;
+    const routes = {};
+    mv.forEach(m => { const k = (m.from || "?") + ">" + (m.to || "?"); routes[k] = (routes[k] || 0) + gasSum(m.list); });
+    const routeName = k => { const [a, b] = k.split(">"); return (a === "?" ? "?" : pName(a)) + " → " + (b === "?" ? "?" : pName(b)); };
+    const canDelMove = m => m.src === "manual" && (m.who === currentUser.name || isAdmin());
+    const status = m => m.src === "1c" ? `<span class="gz-tag m">из 1С №${esc(m.no1c)}</span>`
+      : m.no1c ? `<span class="gz-tag a">сверено с 1С №${esc(m.no1c)}</span>` : `<span class="gz-tag w">в 1С не найдено</span>`;
+    const pOpts = sel => P.map(p => `<option value="${p.key}"${p.key === sel ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    const movesHtml = `<section class="gz-card gz-moves">
+      <div class="gz-moves-head"><h3>Перемещения</h3><span class="gz-hint">за месяц</span></div>
+      ${Object.keys(routes).length ? `<div class="gz-routes">${Object.keys(routes).map(k => `<div class="gz-route"><div class="r">${esc(routeName(k))}</div><div class="q">${fmtNum(routes[k])} шт</div></div>`).join("")}</div>` : ""}
+      ${v.canEdit ? `<form class="gz-mform" id="gzMoveForm" autocomplete="off">
+        <label>Дата<input class="gz-f" type="date" name="date" value="${gasTodayIso()}" required></label>
+        <label>Откуда<select class="gz-f" name="from">${pOpts("main")}</select></label>
+        <label>Куда<select class="gz-f" name="to">${pOpts("shm")}</select></label>
+        <label class="wide">Количество по размерам<div class="gz-qty">${S.map((s, i) => `<label>${s}<input class="gz-f" type="number" min="0" step="1" inputmode="numeric" name="q_${v.codes[i]}"></label>`).join("")}</div></label>
+        <label>Комментарий<input class="gz-f" name="comment" maxlength="200" placeholder="№ акта и т. п."></label>
+        <button type="submit" class="gz-btn">Записать</button>
+      </form>` : ""}
+      ${mv.length ? `<div class="gz-scroll"><table class="gz-tab"><thead><tr><th>Дата</th><th class="l">Откуда → куда</th><th class="l">Что</th><th class="hide-m">Всего</th><th class="l hide-m">Внёс</th><th class="l">Статус</th><th></th></tr></thead>
+        <tbody>${mv.map(m => `<tr><td>${esc(m.date.slice(0,5))}</td>
+          <td class="l">${esc(m.from ? pName(m.from) : (m.fromWh || "?"))}<span class="gz-arrow">→</span>${esc(m.to ? pName(m.to) : (m.toWh || "?"))}</td>
+          <td class="l">${esc(m.itemsText)}${m.comment ? `<div class="gz-nodata">${esc(m.comment)}</div>` : ""}</td><td class="hide-m">${fmtNum(gasSum(m.list))}</td>
+          <td class="l hide-m">${esc(m.who)}</td><td class="l">${status(m)}</td>
+          <td>${canDelMove(m) ? `<button type="button" class="gz-del" data-gzmovedel="${esc(m.id)}" title="Удалить (внесли по ошибке)">×</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="gz-empty">Перемещений за месяц пока нет.</div>`}
+    </section>`;
+
+    // 5) все продажи за месяц
+    const typeName = t => t === "ul" ? "Юр. лицо" : t === "fl" ? "Физ. лицо" : "—";
+    const allHtml = `<details class="gz-pin" style="margin-top:16px">
+      <summary>Все продажи за месяц <span class="gz-cnt ok">${v.sales.length}</span><span class="gz-hint">закреплены системой или менеджером газа</span><span class="chev">▾</span></summary>
+      <div class="gz-list">${v.sales.length ? v.sales.map(s => `<div class="gz-row">
+        <div class="doc"><b>${s.kind === "return" ? "Возврат" : "Реализация"} ${esc(s.short)} от ${esc(s.date.slice(0,5))}</b><span>${esc(s.client || "")}</span></div>
+        <div>${esc(s.itemsText)}</div><div>${gasMoney(s.sum)}</div>
+        <div>${esc(s.point ? pName(s.point) : "—")}</div><div>${s.kind === "return" ? "" : typeName(s.type)}</div>
+        <div>${s.kind === "return" ? `<span class="gz-tag r">возврат</span>` : s.need ? `<span class="gz-tag w">ждёт</span>`
+             : s.pinned ? `<span class="gz-tag m" title="${esc(s.pinnedAt)}">вручную · ${esc(s.pinnedBy)}</span>` : `<span class="gz-tag a">авто</span>`}</div>
+      </div>`).join("") : `<div class="gz-empty">Реализаций со счётчиками за месяц пока нет.</div>`}</div>
+    </details>`;
+
+    host.innerHTML = pinHtml + totalHtml + `<section class="gz-points">${cards}</section>` + movesHtml + allHtml;
   }
 
-  async function submitGas(e){
-    e.preventDefault();
-    if(gasBusy) return;
-    const f = e.target, btn = f.querySelector('button[type="submit"]');
-    const payload = {
-      date: gasIsoToRu(f.gasDate.value), point: f.gasPoint.value, code: f.gasSize.value,
-      qty: f.gasQty.value, price: f.gasPrice.value, customer: f.gasCustomer.value.trim()
-    };
-    gasBusy = true; btn.disabled = true;
+  async function gasAct(action, payload, okTitle){
+    if(gasBusy) return false;
+    gasBusy = true;
     try{
-      await api("gasSaleAdd", payload);
-      f.gasQty.value = ""; f.gasPrice.value = ""; f.gasCustomer.value = "";
-      showToast({title: "Продажа внесена", body: `${payload.point} · ${payload.qty} шт`});
+      await api(action, payload);
+      if(okTitle) showToast({title: okTitle});
       await loadGas();
+      return true;
     }catch(err){
-      showToast({title: "Продажа не внесена", body: err.message, kind: "warn"});
-    }finally{
-      gasBusy = false; btn.disabled = false;
-    }
-  }
-
-  async function deleteGas(id){
-    if(!confirm("Удалить эту продажу? Строка останется в журнале с пометкой «удалено».")) return;
-    try{
-      await api("gasSaleDelete", {id});
-      showToast({title: "Продажа удалена"});
-      await loadGas();
-    }catch(err){
-      showToast({title: "Не удалилось", body: err.message, kind: "warn"});
-    }
+      showToast({title: "Не получилось", body: err.message, kind: "warn"});
+      return false;
+    }finally{ gasBusy = false; }
   }
 
   function renderPricelist(){
@@ -4984,11 +5090,28 @@
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
   document.querySelector('.tab-btn[data-view="gas"]').addEventListener("click", loadGas);
-  document.getElementById("gasForm").addEventListener("submit", submitGas);
-  document.getElementById("gasFilter").addEventListener("change", renderGas);
-  document.getElementById("gasTableHost").addEventListener("click", e => {
-    const b = e.target.closest("[data-gasdel]");
-    if(b) deleteGas(b.dataset.gasdel);
+  document.getElementById("gasMonth").addEventListener("change", e => { gasMonthSel = e.target.value; gasView = null; renderGas(); loadGas(); });
+  document.getElementById("gasHost").addEventListener("click", e => {
+    const pin = e.target.closest("[data-gzpin]");
+    if(pin){
+      const row = pin.closest(".gz-row"), point = row.querySelector("[data-gzpoint]").value, type = row.querySelector("[data-gztype]").value;
+      if(!point || !type){ showToast({title: "Выберите точку и юр. или физ. лицо", kind: "warn"}); return; }
+      pin.disabled = true;
+      gasAct("gasAttach", {no: pin.dataset.gzpin, point, type}, "Продажа закреплена").then(() => { pin.disabled = false; });
+      return;
+    }
+    const del = e.target.closest("[data-gzmovedel]");
+    if(del){
+      if(!confirm("Удалить это перемещение? Строка останется в таблице с пометкой «удалено».")) return;
+      gasAct("gasMoveDelete", {id: del.dataset.gzmovedel}, "Перемещение удалено");
+    }
+  });
+  document.getElementById("gasHost").addEventListener("submit", e => {
+    if(e.target.id !== "gzMoveForm") return;
+    e.preventDefault();
+    const f = e.target, qty = {};
+    gasView.codes.forEach(c => { qty[c] = f["q_" + c].value; });
+    gasAct("gasMoveAdd", {date: gasIsoToRu(f.date.value), from: f.from.value, to: f.to.value, qty, comment: f.comment.value.trim()}, "Перемещение записано");
   });
   finEl("finReload").addEventListener("click", () => finLoad());
   finEl("finPrev").addEventListener("click", () => { finMonth = finShift(finMonth, -1); finLoad(); });
