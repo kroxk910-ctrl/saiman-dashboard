@@ -1206,6 +1206,7 @@
 
   .item-name{width:100%; margin-top:6px; background:var(--bg); border:1px solid var(--wait); color:var(--ink); font-family:var(--sans); font-size:15px; padding:9px 12px; border-radius:7px; outline:none;}
   .item-name:focus{border-color:var(--accent);}
+  .mgr-pick{background:var(--wait-bg); color:var(--ink); border:1px solid var(--wait); border-radius:6px; padding:4px 6px; font:13px var(--sans); max-width:180px;}
   /* раздел «Газ» */
   .gz-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
   .gz-head h2{font-size:18px; margin:0; font-weight:700; color:var(--ink);}
@@ -2569,6 +2570,14 @@
   }
   function wireRetry(host){ host.querySelectorAll("[data-retry]").forEach(b => b.addEventListener("click", ()=>syncAll(true))); }
 
+  // Заявка, созданная дашбордом по реализации 1С, приходит без менеджера — его выбирает склад.
+  function mgrCell(req){
+    if(req.manager) return esc(req.manager);
+    if(!isWarehouse() || req.tmp) return `<span class="dash">не выбран</span>`;
+    const ppl = peopleList.slice().sort((a, b) => (a.role === "Менеджер" ? 0 : 1) - (b.role === "Менеджер" ? 0 : 1) || a.name.localeCompare(b.name, "ru"));
+    return `<select class="mgr-pick" data-setmgr="${req.id}" aria-label="Менеджер заявки №${req.id}"><option value="">— выберите менеджера —</option>${ppl.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}</select>`;
+  }
+
   function renderRequests(){
     const source = visibleRequests();
     let rows = source.slice();
@@ -2628,13 +2637,27 @@
         <td class="req-id">${reqNo(req)}${canEditReq(req) ? `<button type="button" class="req-edit" data-edit="${req.id}" title="Изменить количество">✏️</button>` : ""}</td>
         <td><div class="req-items">${req.lines.map(lineHtml).join("")}</div></td>
         <td>${badge}${isUnrealized(req) ? `<span class="real-tag">без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${isLocked(req) ? `<div class="req-meta">🔒 изменить или удалить можно после реализации</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">🤖 по 1С</span>` : ""}</div>` : ""}</td>
-        <td>${esc(req.manager)}</td>
+        <td>${mgrCell(req)}</td>
         <td>${esc(req.date)}</td>
         <td>${esc(req.comment) || `<span class="dash">—</span>`}</td>
       </tr>`;
     });
     html += `</tbody></table>`;
     host.innerHTML = html;
+    host.querySelectorAll("select[data-setmgr]").forEach(sel=>{
+      sel.addEventListener("change", async ()=>{
+        if(!sel.value) return;
+        sel.disabled = true;
+        try{
+          await api("setRequestManager", {id: Number(sel.dataset.setmgr), manager: sel.value});
+          showToast({title: `Заявка №${sel.dataset.setmgr}: менеджер — ${sel.value}`});
+          await syncAll(true);
+        }catch(err){
+          sel.disabled = false; sel.value = "";
+          showToast({title: "Не удалось назначить менеджера", body: err.message, kind: "warn"});
+        }
+      });
+    });
 
     host.querySelectorAll(".badge-btn[data-req]").forEach(btn=>{
       btn.addEventListener("click", (e)=>{
@@ -5468,7 +5491,7 @@
           if(!old && r.manager !== me && (r.status === ST_NEW || r.status === ST_DIRECT)){
             events.push({
               title: r.status === ST_DIRECT ? `🏭 Прямая отгрузка с завода №${r.id}` : `🆕 Новая заявка №${r.id}`,
-              body: `${r.manager}: ${itemsShort(r)}${r.realized === "Нет" ? " · ⚠️ без реализации" : ""}`,
+              body: `${r.manager || "по реализации 1С, менеджер не выбран"}: ${itemsShort(r)}${r.realized === "Нет" ? " · ⚠️ без реализации" : ""}`,
               kind: r.realized === "Нет" ? "warn" : "", view: r.realized === "Нет" && r.status === ST_DIRECT ? "unrealized" : "requests",
               tag: "req" + r.id
             });
