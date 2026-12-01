@@ -1208,6 +1208,10 @@
   .item-name:focus{border-color:var(--accent);}
   .mgr-pick{background:var(--wait-bg); color:var(--ink); border:1px solid var(--wait); border-radius:6px; padding:4px 6px; font:13px var(--sans); max-width:180px;}
   /* раздел «Газ» */
+  .gz-xls{margin-left:8px;}
+  .gz-export{display:flex; flex-wrap:wrap; align-items:end; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px;}
+  .gz-export label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim);}
+  .gz-export[hidden]{display:none;}
   .gz-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
   .gz-head h2{font-size:18px; margin:0; font-weight:700; color:var(--ink);}
   .gz-head select{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font:14px var(--sans);}
@@ -1637,7 +1641,14 @@
 
   <!-- ============ PRICELIST VIEW ============ -->
   <section class="view" id="view-gas">
-    <div class="gz-head"><h2>Газовые счётчики</h2><select id="gasMonth" aria-label="Месяц"></select><span class="gz-upd" id="gasUpd"></span></div>
+    <div class="gz-head"><h2>Газовые счётчики</h2><select id="gasMonth" aria-label="Месяц"></select><span class="gz-upd" id="gasUpd"></span>
+      <button type="button" class="gz-btn gz-xls" id="gasExportBtn">Выгрузить в Excel</button></div>
+    <form class="gz-export" id="gasExportBox" hidden>
+      <label>С<input class="gz-f" type="date" name="from" required></label>
+      <label>По<input class="gz-f" type="date" name="to" required></label>
+      <button type="submit" class="gz-btn">Сформировать таблицу</button>
+      <span class="gz-hint">продажи, кому продано, перемещения и остатки; цены продажи можно вписать в файле</span>
+    </form>
     <div id="gasHost"><div class="state-box"><div class="spinner"></div><div class="big">Загружаем газ…</div></div></div>
   </section>
 
@@ -3531,6 +3542,145 @@
     }finally{ gasBusy = false; }
   }
 
+  // ---------- Газ: выгрузка в Excel (за любой период) ----------
+  const EXCELJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+  let excelLib = null;
+  function loadExcelLib(){
+    if(window.ExcelJS) return Promise.resolve(window.ExcelJS);
+    if(excelLib) return excelLib;
+    excelLib = new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = EXCELJS_URL;
+      s.onload = () => res(window.ExcelJS); s.onerror = () => { excelLib = null; rej(new Error("не загрузилась библиотека Excel — проверьте интернет")); };
+      document.head.appendChild(s);
+    });
+    return excelLib;
+  }
+  function gasExportOpen(){
+    const box = document.getElementById("gasExportBox");
+    box.hidden = !box.hidden;
+    if(box.hidden) return;
+    const sel = document.getElementById("gasMonth").value || gasTodayIso().slice(0, 7);
+    const [y, m] = sel.split("-").map(Number), p = n => String(n).padStart(2, "0");
+    const last = new Date(y, m, 0).getDate(), today = gasTodayIso();
+    box.from.value = `${y}-${p(m)}-01`;
+    const end = `${y}-${p(m)}-${p(last)}`;
+    box.to.value = end < today ? end : today;
+  }
+  async function gasExport(e){
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('button[type="submit"]');
+    const from = gasIsoToRu(f.from.value), to = gasIsoToRu(f.to.value);
+    if(!from || !to || f.from.value > f.to.value){ showToast({title: "Проверьте даты периода", kind: "warn"}); return; }
+    btn.disabled = true; btn.textContent = "Формирую…";
+    try{
+      const [v, ExcelJS] = await Promise.all([api("gasData", {from, to}), loadExcelLib()]);
+      const blob = await gasBuildWorkbook(ExcelJS, v, from, to);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Gaz_${from}-${to}.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      showToast({title: "Таблица сформирована", body: a.download});
+    }catch(err){
+      showToast({title: "Не удалось сформировать таблицу", body: err.message, kind: "warn"});
+    }finally{
+      btn.disabled = false; btn.textContent = "Сформировать таблицу";
+    }
+  }
+  // Листы: Сводка (формулы — пересчитываются от вписанных цен), Продажи (по строке на размер, колонка «Цена продажи» для ввода), Перемещения, Остатки.
+  async function gasBuildWorkbook(ExcelJS, v, from, to){
+    const wb = new ExcelJS.Workbook();
+    wb.creator = "Dashboard QMT"; wb.created = new Date();
+    const P = v.points, S = v.sizes, pName = k => (P.find(p => p.key === k) || {}).name || "";
+    const head = (ws, cols) => {
+      ws.columns = cols.map(c => ({header: c[0], key: c[1], width: c[2]}));
+      const r = ws.getRow(1); r.font = {bold: true}; r.alignment = {vertical: "middle", wrapText: true}; r.height = 30;
+      r.eachCell(c => { c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFE8EEF4"}}; c.border = {bottom: {style: "thin", color: {argb: "FF9AA3A9"}}}; });
+      ws.views = [{state: "frozen", ySplit: 1}];
+    };
+    const money = "#,##0", typeName = t => t === "ul" ? "Юр. лицо" : t === "fl" ? "Физ. лицо" : "";
+
+    const sv = wb.addWorksheet("Сводка");   // первым листом; заполняется после «Продаж» (нужны номера строк)
+    // --- Продажи: строка на каждый размер в документе
+    const ws = wb.addWorksheet("Продажи");
+    head(ws, [["Дата","date",11],["Документ","doc",14],["Точка","point",16],["Покупатель","client",30],["Юр./физ.","type",11],["Размер","size",8],
+              ["Кол-во, шт","qty",10],["Цена 1С без НДС","p1c",14],["Цена продажи (впишите)","price",16],["Сумма","sum",14],["Закреплено","how",16]]);
+    let r = 2;
+    v.sales.forEach(s => {
+      const sizes = S.map((z, i) => [z, s.items[i]]).filter(x => x[1]);
+      const one = sizes.length === 1 && s.sum != null;
+      sizes.forEach(([z, q]) => {
+        const qty = s.kind === "return" ? -Math.abs(q) : q;
+        const p1 = one && q ? Math.round(s.sum / q) : null;
+        ws.addRow({date: s.date, doc: (s.kind === "return" ? "Возврат " : "") + s.short, point: pName(s.point), client: s.client, type: typeName(s.type),
+                   size: z, qty, p1c: p1, price: null, sum: {formula: `G${r}*I${r}`},
+                   how: s.kind === "return" ? "возврат" : s.need ? "ждёт закрепления" : s.pinned ? "вручную · " + s.pinnedBy : "авто"});
+        const c = ws.getCell(`I${r}`); c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFFFF4CC"}}; c.numFmt = money;
+        ws.getCell(`H${r}`).numFmt = money; ws.getCell(`J${r}`).numFmt = money;
+        r++;
+      });
+    });
+    const lastSale = Math.max(r - 1, 2);
+    const tot = ws.addRow({date: "Итого", qty: {formula: `SUM(G2:G${lastSale})`}, sum: {formula: `SUM(J2:J${lastSale})`}});
+    tot.font = {bold: true}; tot.getCell("sum").numFmt = money;
+    ws.autoFilter = {from: "A1", to: `K${lastSale}`};
+
+    // --- Сводка
+    sv.getCell("A1").value = `Газовые счётчики: ${from} – ${to}`; sv.getCell("A1").font = {bold: true, size: 14};
+    sv.getCell("A2").value = `Сформировано ${new Date().toLocaleString("ru-RU")}. Суммы считаются от цен, вписанных на листе «Продажи».`;
+    sv.getCell("A2").font = {color: {argb: "FF5E666C"}};
+    const hdr = ["Точка", ...S.map(z => "Продано " + z), "Всего, шт", "Юр. лица, шт", "Физ. лица, шт", "Сумма продаж", ...S.map(z => "Остаток " + z), "Остаток всего"];
+    sv.addRow([]); const hr = sv.addRow(hdr); hr.font = {bold: true}; hr.alignment = {wrapText: true, vertical: "middle"}; hr.height = 32;
+    hr.eachCell(c => { c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFE8EEF4"}}; });
+    const rng = col => `Продажи!$${col}$2:$${col}$${lastSale}`;
+    const col = n => { let s = ""; while(n){ const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+    const first = 5;
+    P.forEach((p, pi) => {
+      const rr = first + pi, name = p.name;
+      const row = [name];
+      S.forEach(z => row.push({formula: `SUMIFS(${rng("G")},${rng("C")},"${name}",${rng("F")},"${z}")`}));
+      row.push({formula: `SUM(B${rr}:${col(1 + S.length)}${rr})`});
+      row.push({formula: `SUMIFS(${rng("G")},${rng("C")},"${name}",${rng("E")},"Юр. лицо")`});
+      row.push({formula: `SUMIFS(${rng("G")},${rng("C")},"${name}",${rng("E")},"Физ. лицо")`});
+      row.push({formula: `SUMIFS(${rng("J")},${rng("C")},"${name}")`});
+      const st = v.stock[pi];
+      S.forEach((z, i) => row.push(st ? st[i] : null));
+      row.push(st ? st.reduce((a, b) => a + b, 0) : null);
+      sv.addRow(row);
+    });
+    const lastP = first + P.length - 1, totRow = ["Итого"];
+    for(let c = 2; c <= hdr.length; c++) totRow.push({formula: `SUM(${col(c)}${first}:${col(c)}${lastP})`});
+    const tr = sv.addRow(totRow); tr.font = {bold: true};
+    sv.getColumn(1).width = 18;
+    for(let c = 2; c <= hdr.length; c++){ sv.getColumn(c).width = 11; }
+    sv.getColumn(2 + S.length + 3).numFmt = money; sv.getColumn(2 + S.length + 3).width = 14;
+    const stockAt = v.stockAt.filter(Boolean)[0];
+    sv.addRow([]); sv.addRow([`Остатки — из 1С на ${stockAt || "момент выгрузки"} (текущие, не на конец периода).`]).font = {color: {argb: "FF5E666C"}};
+
+    // --- Перемещения
+    const mw = wb.addWorksheet("Перемещения");
+    head(mw, [["Дата","date",11],["Откуда","from",18],["Куда","to",18], ...S.map(z => [z, "s_" + z, 7]), ["Всего","total",8],["Статус","st",22],["Комментарий","cm",24],["Внёс","who",14]]);
+    v.moves.forEach(m => {
+      const o = {date: m.date, from: m.from ? pName(m.from) : (m.fromWh || "?"), to: m.to ? pName(m.to) : (m.toWh || "?"),
+                 total: m.list.reduce((a, b) => a + b, 0), cm: m.comment || "", who: m.who,
+                 st: m.src === "1c" ? "из 1С №" + m.no1c : m.no1c ? "сверено с 1С №" + m.no1c : "в 1С не найдено"};
+      S.forEach((z, i) => { o["s_" + z] = m.list[i] || null; });
+      mw.addRow(o);
+    });
+
+    // --- Остатки
+    const sw = wb.addWorksheet("Остатки");
+    head(sw, [["Точка","p",18],["Склад 1С","wh",22], ...S.map(z => [z, "s_" + z, 8]), ["Всего","total",9],["На момент","at",18]]);
+    P.forEach((p, pi) => {
+      const st = v.stock[pi], o = {p: p.name, wh: p.wh, total: st ? st.reduce((a, b) => a + b, 0) : null, at: v.stockAt[pi] || "нет в отчёте 1С"};
+      S.forEach((z, i) => { o["s_" + z] = st ? st[i] : null; });
+      sw.addRow(o);
+    });
+
+    const buf = await wb.xlsx.writeBuffer();
+    return new Blob([buf], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+
   function renderPricelist(){
     let rows = pricelistRows.slice();
     const term = (document.getElementById("pricelistSearch").value||"").trim().toLowerCase();
@@ -5113,6 +5263,8 @@
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
   document.querySelector('.tab-btn[data-view="gas"]').addEventListener("click", loadGas);
+  document.getElementById("gasExportBtn").addEventListener("click", gasExportOpen);
+  document.getElementById("gasExportBox").addEventListener("submit", gasExport);
   document.getElementById("gasMonth").addEventListener("change", e => { gasMonthSel = e.target.value; gasView = null; renderGas(); loadGas(); });
   document.getElementById("gasHost").addEventListener("click", e => {
     const pin = e.target.closest("[data-gzpin]");
