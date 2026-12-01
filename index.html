@@ -1406,7 +1406,7 @@
     <button class="tab-btn" data-view="unrealized" data-warehouse-only hidden>Без реализации <span class="count" id="unrealizedCount">—</span></button>
     <button class="tab-btn active" data-view="stock">Остатки <span class="count" id="stockCount">—</span></button>
     <button class="tab-btn" data-view="requests"><span id="requestsTabLabel">Заявки</span> <span class="count" id="requestsCount">—</span></button>
-    <button class="tab-btn" data-view="receipts" data-warehouse-only hidden>Приходы <span class="count" id="receiptsCount">—</span></button>
+    <button class="tab-btn" data-view="receipts" hidden>Приходы <span class="count" id="receiptsCount">—</span></button>
     <button class="tab-btn" data-view="adjustments" data-warehouse-only hidden>Корректировки <span class="count" id="adjCount">—</span></button>
     <button class="tab-btn" data-view="revision" data-warehouse-only hidden>Ревизия <span class="count" id="revCount">—</span></button>
     <button class="tab-btn" data-view="gas">Газ <span class="count" id="gasCount">—</span></button>
@@ -5730,7 +5730,7 @@
       </div>
       <div class="home-act">
         <button type="button" class="main" data-q="req">${TI("plus")} Новая заявка</button>
-        ${wh ? `<button type="button" data-q="rec" aria-label="Приход">${TI("truck-delivery")}</button>` : `<button type="button" data-q="price" aria-label="Прайс-лист">${TI("tag")}</button>`}
+        <button type="button" data-q="price" aria-label="Прайс-лист">${TI("tag")}</button>
         <button type="button" data-q="find" aria-label="Найти позицию">${TI("search")}</button>
       </div>
       ${recent.length ? `<div class="home-h">Последние заявки<button type="button" data-q="all">Все</button></div>
@@ -5837,7 +5837,7 @@
     document.querySelectorAll("[data-admin-only]").forEach(el => { el.hidden = !seesAnalytics(); });
     document.querySelectorAll("[data-analytics-tab]").forEach(el => { el.hidden = !seesAnalyticsTab(); });
     document.getElementById("stockValueCard").style.display = seesAnalytics() ? "" : "none";   // закупочные цены видят только админ и руководитель
-    document.getElementById("newReceiptBtn").hidden = !wh;
+    document.getElementById("newReceiptBtn").hidden = true;   // раздел «Приходы» убран
     document.getElementById("uploadStockBtn").hidden = !isAdmin();
     let cachedData = null;
     if(!freshPayload){ try{ cachedData = JSON.parse(sessionStorage.getItem(PAYLOAD_KEY) || "null"); }catch(e){ cachedData = null; } }
