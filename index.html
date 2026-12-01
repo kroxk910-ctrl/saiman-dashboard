@@ -1642,6 +1642,15 @@
   #requestsTableHost td:nth-child(2), #unrealizedTableHost td:nth-child(2){white-space:nowrap;}
   :root.theme-dark .mgr-pick{border-color:rgba(217,154,61,0.6) !important; color:#f3d9ad;}
   :root.theme-dark .state-box{background:linear-gradient(155deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));}
+
+  /* единое стекло: у всех панелей одна прозрачность; вложенное (пустые состояния, показатели) — без своего слоя */
+  :root.theme-dark body{--glass-panel:linear-gradient(155deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.05) 100%);}
+  :root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .sec-tile, .home-act, .notif-row, .state-box),
+  :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock, .fn-payform){background:var(--glass-panel) !important;}
+  :root.theme-dark :is(.table-wrap, .gz-card, .gz-pin, .an-card, .fn-list, .fn-payblock, .sv-card, .stats) :is(.state-box, .stat){background:transparent !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; border-radius:0;}
+  :root.theme-dark .stats .stat + .stat{border-left:1px solid rgba(255,255,255,0.08) !important;}
+  :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock)::before{opacity:.6;}
+  :root.theme-dark .table-wrap > div > .state-box{padding:48px 24px;}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
