@@ -1703,7 +1703,8 @@
   }
   :root.theme-dark .mgr-pick{height:36px; line-height:34px;}
 
-  :root.theme-dark select:is([data-gzpoint], [data-gztype]){width:auto !important; min-width:180px; max-width:240px;}
+  :root.theme-dark select:is([data-gzpoint], [data-gztype]){width:100% !important; min-width:0; max-width:none;}
+  .gz-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.6fr) 190px 170px 124px;}
   @media (max-width:760px){ :root.theme-dark .gz-sizes{gap:6px;} :root.theme-dark .gz-size{padding:8px 8px 8px 10px;} :root.theme-dark .gz-size .q{font-size:17px;} :root.theme-dark select:is([data-gzpoint], [data-gztype]){min-width:0; flex:1;} }
 
   /* ===== палитры фона: «Фон» — характер (свет, сетка, пятна), «Цвет» — оттенок (--bgc) ===== */
@@ -1779,6 +1780,42 @@
   .req-edit{display:inline-flex; align-items:center; justify-content:center; color:var(--ink-dim);} .req-edit .ic{width:14px; height:14px;} .req-edit:hover{color:var(--ink);}
   .drop-icon .ic{width:34px; height:34px; stroke-width:1.4; color:var(--ink-faint);}
   .ic-wrap{display:inline-flex; margin-right:4px;}
+
+  /* ===== больше стекла: тоньше заливка, сильнее размытие, светящаяся кромка-градиент, блик сверху ===== */
+  :root.theme-dark body{--glass-panel:linear-gradient(160deg, rgba(255,255,255,0.075) 0%, rgba(255,255,255,0.018) 42%, rgba(255,255,255,0.035) 100%);
+    --glass-blur: blur(34px) saturate(185%) brightness(1.06);}
+  :root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .sec-tile, .home-act, .tabs, .modal-box), :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .fn-payblock), :root.theme-dark body > .state-box{position:relative; isolation:isolate;
+    border-color:rgba(255,255,255,0.06) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.32),
+      inset 0 -1px 0 rgba(0,0,0,0.35),
+      inset 0 0 0 1px rgba(255,255,255,0.02),
+      inset 0 24px 40px -28px rgba(255,255,255,0.18),
+      0 1px 0 rgba(255,255,255,0.04),
+      0 26px 60px -26px rgba(0,0,0,0.85) !important;
+    backdrop-filter:var(--glass-blur) !important; -webkit-backdrop-filter:var(--glass-blur) !important;}
+  /* кромка: светлая сверху-слева, гаснет к середине, снова чуть светится снизу-справа — как торец стекла */
+  :is(:root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .sec-tile, .home-act, .tabs, .modal-box), :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .fn-payblock), :root.theme-dark body > .state-box)::after{content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; z-index:2;
+    background:linear-gradient(140deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.14) 22%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.06) 75%, rgba(255,255,255,0.28) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);}
+  /* блик: широкая мягкая дуга света по верху панели */
+  :root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .modal-box){background-image:
+      radial-gradient(120% 70% at 18% -20%, rgba(255,255,255,0.10), transparent 55%), var(--glass-panel) !important;}
+  :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .fn-payblock)::before{opacity:1;
+    background:radial-gradient(120% 70% at 18% -20%, rgba(255,255,255,0.12), transparent 55%), radial-gradient(70% 40% at 100% 0%, rgba(255,255,255,0.05), transparent 60%);}
+  /* капсула разделов — тоже живое стекло */
+  :root.theme-dark body .tabs{background:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.025)) !important;}
+  :root.theme-dark body .tab-btn.active{background:linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.07)) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(0,0,0,0.25), 0 6px 18px -6px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.10) !important;}
+  /* кнопки и поля — «капли» с бликом сверху */
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .fn-chip, .topbar button:not(.tab-btn)){
+    background:linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 60%, rgba(255,255,255,0.07) 100%);
+    border-color:rgba(255,255,255,0.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(0,0,0,0.3), 0 8px 20px -10px rgba(0,0,0,0.7);}
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .fn-chip):hover{
+    background:linear-gradient(180deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.09) 60%, rgba(255,255,255,0.11) 100%);}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ :root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .sec-tile, .home-act, .tabs, .modal-box), :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .fn-payblock), :root.theme-dark body > .state-box{background:#171b22 !important;} }
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
