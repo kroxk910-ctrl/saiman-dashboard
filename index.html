@@ -1207,6 +1207,42 @@
   .item-name{width:100%; margin-top:6px; background:var(--bg); border:1px solid var(--wait); color:var(--ink); font-family:var(--sans); font-size:15px; padding:9px 12px; border-radius:7px; outline:none;}
   .item-name:focus{border-color:var(--accent);}
   .mgr-pick{background:var(--wait-bg); color:var(--ink); border:1px solid var(--wait); border-radius:6px; padding:4px 6px; font:13px var(--sans); max-width:180px;}
+  /* «Финансы»: вал по реализациям */
+  .fn-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+  .fn-head h2{font-size:18px; margin:0; color:var(--ink);}
+  .fn-head select{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font:14px var(--sans);}
+  .fn-upd{margin-left:auto; color:var(--ink-faint); font-size:12px;}
+  .fn-stats{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:14px;}
+  .fn-stat{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
+  .fn-stat.main{border-color:var(--ok);}
+  .fn-stat .l{color:var(--ink-dim); font-size:12px;} .fn-stat .v{font-size:24px; font-weight:700; color:var(--ink); margin-top:4px;} .fn-stat .s{color:var(--ink-faint); font-size:12px; margin-top:2px;}
+  .fn-stat.main .v{color:var(--ok);}
+  .fn-miss{background:var(--wait-bg); border:1px solid var(--wait); border-radius:12px; padding:12px 14px; margin-bottom:14px;}
+  .fn-miss-h{font-weight:600; color:var(--wait); margin-bottom:8px;}
+  .fn-miss-r{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:6px 0; border-top:1px solid var(--line-soft); color:var(--ink); font-size:13px;}
+  .fn-miss-r span{flex:1 1 200px; color:var(--ink-dim);}
+  .fn-setp{display:inline-flex; gap:6px; align-items:center;}
+  .fn-in{width:120px; background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:13px var(--sans);}
+  .fn-list{background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:90px minmax(0,1.3fr) minmax(0,1.6fr) 130px 130px 130px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
+  .fn-hdr{color:var(--ink-faint); font-size:11px; border-bottom:1px solid var(--line);}
+  .fn-doc > summary{list-style:none; cursor:pointer; border-bottom:1px solid var(--line-soft);}
+  .fn-doc > summary::-webkit-details-marker{display:none;}
+  .fn-doc > summary:hover{background:var(--panel-2);}
+  .fn-doc.miss > summary{box-shadow:inset 3px 0 0 var(--wait);}
+  .fn-doc .doc{color:var(--ink-dim); font-size:12px;} .fn-doc .cl small{display:block; color:var(--ink-faint); font-size:11px;}
+  .n{text-align:right; white-space:nowrap;} .mg{font-weight:600; color:var(--ok);} .neg{color:var(--danger) !important;}
+  .fn-tot{font-weight:700; background:var(--panel-2);}
+  table.fn-lines{width:100%; min-width:0; border-collapse:collapse; font-size:12px; margin:0 0 6px;}
+  .fn-lines th{color:var(--ink-faint); font-weight:500; text-align:right; padding:6px 10px;} .fn-lines td{text-align:right; padding:6px 10px; border-top:1px solid var(--line-soft); color:var(--ink);}
+  .fn-lines .l{text-align:left; white-space:normal;}
+  @media (max-width:860px){
+    .fn-stats{grid-template-columns:minmax(0,1fr);}
+    .fn-hdr{display:none;}
+    .fn-doc > summary, .fn-tot{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px 10px;}
+    .fn-doc .doc, .fn-doc .cl{grid-column:1/-1;}
+    .fn-lines{display:block; overflow-x:auto;}
+  }
   /* раздел «Газ» */
   .gz-xls{margin-left:8px;}
   .gz-export{display:flex; flex-wrap:wrap; align-items:end; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:14px;}
@@ -1602,41 +1638,9 @@
 
   <!-- ============ FINANCE VIEW (админ и руководитель, вход по коду из Telegram) ============ -->
   <section class="view" id="view-finance">
-    <div id="finMain">
-      <div class="fin-top">
-        <div class="fin-month"><button type="button" class="adj-btn" id="finPrev">‹</button><b id="finMonthLabel"></b><button type="button" class="adj-btn" id="finNext">›</button></div>
-        <div class="fin-top-acts"><button type="button" class="adj-btn" id="finReload">↻ Обновить</button></div>
-      </div>
-      <div class="sv-status" id="finStatus"></div>
-      <div class="stats fin-stats" id="finStats"></div>
-      <div class="fin-sales" id="finSales"></div>
-      <div class="sv-card">
-        <div class="sv-title">➕ Внести</div>
-        <div class="fin-kinds" id="finKinds">
-          <label><input type="radio" name="finKind" value="income" checked> Поступление от клиента</label>
-          <label><input type="radio" name="finKind" value="supplier"> Оплата поставщику</label>
-          <label><input type="radio" name="finKind" value="expense"> Расход</label>
-          <label><input type="radio" name="finKind" value="deposit"> Депозит</label>
-          <label><input type="radio" name="finKind" value="start"> Остатки на начало месяца</label>
-        </div>
-        <div class="fin-form">
-          <div class="form-field" data-for="income supplier expense deposit"><label>Дата</label><input type="date" id="finDate"></div>
-          <div class="form-field" data-for="deposit"><label>Что сделали</label><select id="finDepDir"><option value="1">Положили на депозит</option><option value="-1">Сняли с депозита</option></select></div>
-          <div class="form-field" data-for="income supplier expense deposit"><label>Сумма, ₸</label><input type="text" id="finSum" inputmode="decimal" placeholder="1 250 000 или 1000000+250000"><div class="item-hint" id="finSumHint"></div></div>
-          <div class="form-field" data-for="income"><label>Клиент</label><input type="text" id="finClient" list="finClientsList" placeholder="Например: ТОО Альфа"></div>
-          <div class="form-field" data-for="expense"><label>Получатель</label><input type="text" id="finPayee" list="finPayeesList" placeholder="Кому заплатили"></div>
-          <div class="form-field" data-for="expense"><label>Категория</label><select id="finCategory"></select></div>
-          <div class="form-field" data-for="income supplier expense deposit"><label>Комментарий</label><input type="text" id="finComment" placeholder="Необязательно: № счёта, за что"></div>
-          <div class="form-field" data-for="start"><label>Остаток на счёте на 1-е число, ₸</label><input type="text" id="finStartAcc" inputmode="decimal"></div>
-          <div class="form-field" data-for="start"><label>Депозит на 1-е число, ₸</label><input type="text" id="finStartDep" inputmode="decimal"></div>
-          <datalist id="finClientsList"></datalist><datalist id="finPayeesList"></datalist>
-        </div>
-        <div class="form-error" id="finFormError"></div>
-        <div class="form-success" id="finFormOk"></div>
-        <button type="button" class="ok-btn" id="finSave">Сохранить</button>
-      </div>
-      <div id="finLists"></div>
-    </div>
+    <div class="fn-head"><h2>Вал по реализациям</h2><select id="finMonthSel" aria-label="Месяц"></select>
+      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><span class="fn-upd" id="finUpd"></span></div>
+    <div id="finHost"><div class="state-box"><div class="spinner"></div><div class="big">Считаем вал…</div></div></div>
   </section>
 
   <!-- ============ PRICELIST VIEW ============ -->
@@ -2731,7 +2735,7 @@
   // ---------- Server calls ----------
   // Свежие данные, пришедшие вместе с ответом (вход, любое действие) — следующему syncAll не нужен отдельный запрос
   let freshPayload = null;
-  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData", "gasData"];
+  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData", "gasData", "finMargin"];
   // Google иногда сбоит: отдаёт свою HTML-страницу ошибки или теряет тело запроса (тогда отвечает как на простое
   // открытие ссылки — «Сервис работает»). Чтение в таких случаях тихо повторяем; запись — только если запрос
   // точно не дошёл до скрипта (второй случай), иначе сообщаем, чтобы не задвоить.
@@ -5236,33 +5240,75 @@
     finally{ btn.disabled = false; }
   });
 
-  // ---------- Финансы (админ и руководитель) ----------
-  // Открываются по PIN дашборда (сервер проверяет роль). Все цифры — только в памяти страницы:
-  // не сохраняются ни в браузере, ни в зеркале.
-  const FIN_MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
-  const FIN_KIND_TITLE = {income: "Поступления от клиентов", supplier: "Оплаты поставщику", expense: "Расходы", deposit: "Депозит"};
-  let finMonth = "", finCache = null, finOpened = false;
-  const finEl = id => document.getElementById(id);
-  const finMoney = n => (n < 0 ? "−" : "") + Math.round(Math.abs(n)).toLocaleString("ru-RU") + " ₸";
-  const finMonthNow = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
-  const finMonthLabel = m => FIN_MONTHS[Number(m.slice(5)) - 1] + " " + m.slice(0, 4);
-  const finShift = (m, k) => { const d = new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + k, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
-  function finParseSum(v){
-    const s = String(v || "").replace(/[\s\u00a0]/g, "").replace(/,/g, ".");
-    if(!/^[+-]?\d+(\.\d+)?([+-]\d+(\.\d+)?)*$/.test(s)) return NaN;
-    return (s.match(/[+-]?\d+(\.\d+)?/g) || []).reduce((a, x) => a + Number(x), 0);
-  }
-  const finCall = (action, payload) => api(action, payload);
-  function finOpen(){
+  // ---------- Финансы: вал по каждой реализации за месяц (админ и руководитель) ----------
+  // Продажи — отчёт 1С «Валовая прибыль» (без НДС), закупка — прайс кат. A или вписанная цена (с НДС).
+  // Вал = (продажная с НДС − закупочная) / 1,16, где продажная с НДС = выручка 1С × 1,16.
+  let finView = null, finMonthPick = "";
+  const finMonthName = m => { const x = /^(\d{4})-(\d\d)$/.exec(m || ""); return x ? `${GAS_MONTHS[Number(x[2]) - 1]} ${x[1]}` : m; };
+  const finMoney = n => n == null ? "—" : fmtNum(Math.round(n)) + " ₸";
+  async function finOpen(){
     if(!seesAnalytics()) return;
-    if(!finOpened){
-      finOpened = true; finMonth = finMonthNow();
-      finEl("finDate").value = new Date().toISOString().slice(0, 10);
-      finKindChanged();
+    await finLoad();
+  }
+  async function finLoad(){
+    const host = document.getElementById("finHost");
+    if(!finView) host.innerHTML = `<div class="state-box"><div class="spinner"></div><div class="big">Считаем вал…</div></div>`;
+    try{
+      finView = await api("finMargin", finMonthPick ? {month: finMonthPick} : {});
+      finMonthPick = finView.month;
+    }catch(e){
+      host.innerHTML = `<div class="state-box"><div class="big">Не загрузилось</div><div class="small">${esc(e.message)}</div></div>`;
+      return;
     }
-    finLoad();
+    finRender();
+  }
+  function finRender(){
+    const v = finView, host = document.getElementById("finHost");
+    if(!v) return;
+    const sel = document.getElementById("finMonthSel");
+    const months = v.months.includes(v.month) ? v.months : [v.month].concat(v.months);
+    sel.innerHTML = months.map(m => `<option value="${m}"${m === v.month ? " selected" : ""}>${esc(finMonthName(m))}</option>`).join("");
+    document.getElementById("finUpd").textContent = v.loadedAt ? "продажи из 1С на " + v.loadedAt : "";
+    const t = v.total;
+    const priceInput = (code, name) => `<span class="fn-setp"><input class="fn-in" type="number" min="1" step="1" inputmode="numeric" placeholder="цена с НДС" data-pcode="${esc(code)}" data-pname="${esc(name)}"><button type="button" class="adj-btn" data-psave="${esc(code)}">Сохранить</button></span>`;
+    const stats = `<div class="fn-stats">
+      <div class="fn-stat"><div class="l">Продажи с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций</div></div>
+      <div class="fn-stat"><div class="l">Закупка</div><div class="v">${finMoney(t.cost)}</div><div class="s">${t.missingLines ? `без цены: ${fmtNum(t.missingLines)} строк` : "все цены есть"}</div></div>
+      <div class="fn-stat main"><div class="l">Вал за месяц (чистая прибыль)</div><div class="v">${finMoney(t.margin)}</div><div class="s">${t.missingLines ? "без строк, где нет закупочной цены" : "(продажная − закупочная) ÷ 1,16"}</div></div>
+    </div>`;
+    const missing = v.missing.length ? `<div class="fn-miss"><div class="fn-miss-h">Нет закупочной цены — впишите, вал пересчитается</div>
+      ${v.missing.map(m => `<div class="fn-miss-r"><b>${esc(m.code || "без кода")}</b><span>${esc(m.name)}</span>${priceInput(m.code || m.name, m.name)}</div>`).join("")}</div>` : "";
+    const rows = v.docs.map(d => `<details class="fn-doc${d.missing ? " miss" : ""}"><summary>
+        <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, ""))}</span><span class="cl">${esc(d.client)}<small>${esc(d.manager)}</small></span>
+        <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}</span></summary>
+      <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
+      ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
+        <td>${l.price == null ? priceInput(l.code || l.name, l.name) : finMoney(l.price) + (l.manual ? ' <small title="вписана вручную">✎</small>' : "")}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
+      </tbody></table></details>`).join("");
+    host.innerHTML = stats + missing + (v.docs.length ? `<div class="fn-list">
+      <div class="fn-hdr"><span>Дата</span><span>Документ</span><span>Покупатель · менеджер</span><span class="n">Продажа с НДС</span><span class="n">Закупка</span><span class="n">Вал</span></div>
+      ${rows}
+      <div class="fn-tot"><span></span><span>Итого за ${esc(finMonthName(v.month))}</span><span></span><span class="n">${finMoney(t.sale)}</span><span class="n">${finMoney(t.cost)}</span><span class="n">${finMoney(t.margin)}</span></div>
+    </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
+  document.getElementById("finReloadBtn").addEventListener("click", () => finLoad());
+  document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
+  document.getElementById("finHost").addEventListener("click", async e => {
+    const b = e.target.closest("[data-psave]");
+    if(!b) return;
+    const inp = b.parentElement.querySelector("[data-pcode]"), price = Number(inp.value);
+    if(!(price > 0)){ showToast({title: "Впишите закупочную цену с НДС", kind: "warn"}); return; }
+    b.disabled = true;
+    try{
+      await api("setPurchasePrice", {code: inp.dataset.pcode, name: inp.dataset.pname, price});
+      showToast({title: `Цена ${inp.dataset.pcode}: ${fmtNum(price)} ₸ сохранена`});
+      await finLoad();
+    }catch(err){
+      b.disabled = false;
+      showToast({title: "Не удалось сохранить цену", body: err.message, kind: "warn"});
+    }
+  });
   document.querySelector('.tab-btn[data-view="gas"]').addEventListener("click", loadGas);
   document.getElementById("gasExportBtn").addEventListener("click", gasExportOpen);
   document.getElementById("gasExportBox").addEventListener("submit", gasExport);
@@ -5289,123 +5335,6 @@
     gasView.codes.forEach(c => { qty[c] = f["q_" + c].value; });
     gasAct("gasMoveAdd", {date: gasIsoToRu(f.date.value), from: f.from.value, to: f.to.value, qty, comment: f.comment.value.trim()}, "Перемещение записано");
   });
-  finEl("finReload").addEventListener("click", () => finLoad());
-  finEl("finPrev").addEventListener("click", () => { finMonth = finShift(finMonth, -1); finLoad(); });
-  finEl("finNext").addEventListener("click", () => { finMonth = finShift(finMonth, 1); finLoad(); });
-
-  const finKind = () => (document.querySelector('input[name="finKind"]:checked') || {}).value || "income";
-  function finKindChanged(){
-    const k = finKind();
-    document.querySelectorAll("#view-finance .fin-form [data-for]").forEach(f => { f.hidden = !f.dataset.for.split(" ").includes(k); });
-    hideMsg(finEl("finFormError")); hideMsg(finEl("finFormOk"));
-    if(k === "start" && finCache && finCache.start){ finEl("finStartAcc").value = finCache.start.account; finEl("finStartDep").value = finCache.start.deposit; }
-  }
-  document.querySelectorAll('input[name="finKind"]').forEach(r => r.addEventListener("change", finKindChanged));
-  finEl("finSum").addEventListener("input", () => {
-    const v = finEl("finSum").value, n = finParseSum(v), h = finEl("finSumHint");
-    h.textContent = !v.trim() ? "" : isNaN(n) ? "не число" : (/[+-].*\d/.test(v.trim().slice(1)) ? "= " : "") + finMoney(n);
-    h.className = "item-hint" + (v.trim() && isNaN(n) ? " bad" : "");
-  });
-  finEl("finPayee").addEventListener("change", () => {
-    const c = finCache && finCache.payees[finEl("finPayee").value.trim()];
-    if(c) finEl("finCategory").value = c;
-  });
-
-  finEl("finSave").addEventListener("click", async () => {
-    const k = finKind(), err = finEl("finFormError"), ok = finEl("finFormOk"), b = finEl("finSave");
-    hideMsg(err); hideMsg(ok);
-    const iso = finEl("finDate").value, date = iso ? iso.split("-").reverse().join(".") : "";
-    let p = {kind: k};
-    if(k === "start"){
-      p.month = finMonth; p.account = finEl("finStartAcc").value; p.deposit = finEl("finStartDep").value;
-      if(isNaN(finParseSum(p.account))){ showMsg(err, "Остаток на счёте — числом"); return; }
-    }else{
-      let n = finParseSum(finEl("finSum").value);
-      if(isNaN(n) || !n){ showMsg(err, "Сумма — числом, например 1 250 000"); return; }
-      if(!date){ showMsg(err, "Укажите дату"); return; }
-      if(k === "deposit") n = Math.abs(n) * Number(finEl("finDepDir").value);
-      p = Object.assign(p, {date, sum: String(n), comment: finEl("finComment").value.trim()});
-      if(k === "income"){ p.client = finEl("finClient").value.trim(); if(!p.client){ showMsg(err, "Укажите клиента"); return; } }
-      if(k === "expense"){ p.payee = finEl("finPayee").value.trim(); p.category = finEl("finCategory").value; if(!p.payee){ showMsg(err, "Укажите получателя"); return; } }
-    }
-    b.disabled = true;
-    try{
-      await finCall("finAdd", p);
-      showMsg(ok, k === "start" ? "Остатки на начало месяца сохранены ✓" : `Сохранено: ${FIN_KIND_TITLE[k].toLowerCase()} — ${finMoney(Number(p.sum))} ✓`);
-      ["finSum", "finComment", "finClient", "finPayee"].forEach(id => { finEl(id).value = ""; }); finEl("finSumHint").textContent = "";
-      const pm = date ? date.slice(6) + "-" + date.slice(3, 5) : finMonth;
-      if(k !== "start" && pm !== finMonth) finMonth = pm;
-      await finLoad();
-    }catch(e){ showMsg(err, e.message); }
-    finally{ b.disabled = false; }
-  });
-
-  async function finLoad(){
-    if(!finMonth) return;
-    finEl("finMonthLabel").textContent = finMonthLabel(finMonth);
-    const st = finEl("finStatus"); st.textContent = "Загружаю…"; st.className = "sv-status";
-    try{
-      const d = await finCall("finData", {month: finMonth});
-      finCache = d; st.textContent = "";
-      finRender(d);
-    }catch(err){ st.textContent = "Не получилось: " + err.message; st.className = "sv-status bad"; }
-  }
-  // Продажи из 1С (суммы в отчёте без НДС; показываем с НДС 16%, как в таблице руководителя, и прибыль без НДС)
-  function finSalesHtml(x, stat){
-    if(!x || !x.count) return `<div class="view-note">📊 Выручка, себестоимость и валовая прибыль появятся здесь сами, когда придёт письмо 1С «QMT продажи» за этот месяц.</div>`;
-    const v = n => finMoney(n * 1.16);
-    const note = [`по реализациям 1С${x.updated ? ", обновлено " + esc(x.updated) : ""}`,
-      x.byPrice ? `себестоимость: ${x.by1c} поз. по 1С, ${x.byPrice} — по закупочной цене A (1С ещё не посчитала — месяц не закрыт)` : "себестоимость — по 1С",
-      x.noCost.length ? `⚠ без себестоимости: ${x.noCost.length} поз. — их прибыль завышена` : ""].filter(Boolean).join(" · ");
-    const tbl = (rows, head) => `<div class="table-wrap"><table><thead><tr><th>${head}</th><th class="num">Выручка с НДС</th><th class="num">Прибыль с НДС</th><th class="num">%</th></tr></thead><tbody>` +
-      rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${v(r.revenue)}</td><td class="num"><b>${v(r.profit)}</b></td><td class="num">${r.revenue ? (r.profit / r.revenue * 100).toFixed(1) : "—"}</td></tr>`).join("") + `</tbody></table></div>`;
-    return `<div class="stats fin-stats">${stat("Выручка с НДС", v(x.revenue), "", "без НДС: " + finMoney(x.revenue))}${stat("Себестоимость с НДС", v(x.cost))}${stat("Валовая прибыль с НДС", v(x.profit), "accent", `рентабельность ${x.revenue ? (x.profit / x.revenue * 100).toFixed(1) : 0}%`)}${stat("Прибыль без НДС", finMoney(x.profit))}</div>
-      <div class="view-note">${note}</div>
-      ${finOrdersHtml(x.orders || [], v)}
-      ${x.managers.length > 1 ? `<details class="sv-details"><summary>По менеджерам (${x.managers.length})</summary>${tbl(x.managers, "Менеджер")}</details>` : ""}
-      <details class="sv-details"><summary>По клиентам (${x.clients.length})</summary>${tbl(x.clients, "Клиент")}</details>
-      ${x.noCost.length ? `<details class="sv-details"><summary>⚠ Без себестоимости (${x.noCost.length})</summary><div class="table-wrap"><table><thead><tr><th>Код</th><th>Наименование</th><th>Клиент</th><th class="num">Кол-во</th><th class="num">Выручка с НДС</th></tr></thead><tbody>` +
-        x.noCost.map(i => `<tr><td class="code">${esc(i.code || "—")}</td><td>${esc(i.name)}</td><td>${esc(i.client)}</td><td class="num">${fmtNum(i.qty)}</td><td class="num">${v(i.rev)}</td></tr>`).join("") + `</tbody></table></div></details>` : ""}`;
-  }
-  // По заказам — как в таблице руководителя: заказ → его позиции (суммы с НДС 16%)
-  function finOrdersHtml(list, v){
-    if(!list.length) return "";
-    const pct = (p, r) => r ? (p / r * 100).toFixed(1) + "%" : "—";
-    return `<details class="sv-details" open><summary>По заказам (${list.length})</summary><div class="fin-orders">` + list.map(o =>
-      `<details class="fin-ord"><summary><span class="fin-ord-date">${esc(o.date || "—")}</span><span class="fin-ord-cl">${esc(o.client)}<small>${esc(o.doc.replace(/\s+от\s+\d{2}\.\d{2}\.\d{4}$/, ""))}</small></span><span class="num">${v(o.revenue)}</span><span class="num"><b>${v(o.profit)}</b> <small>${pct(o.profit, o.revenue)}</small></span></summary>
-        <div class="table-wrap"><table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Кол-во</th><th class="num">Цена закупа</th><th class="num">Закуп</th><th class="num">Цена продажи</th><th class="num">Продажа</th><th class="num">Прибыль с НДС</th><th class="num">Без НДС</th></tr></thead><tbody>` +
-        o.items.map(i => `<tr><td class="code">${esc(i.code || "—")}</td><td>${esc(i.name)}</td><td class="num">${fmtNum(i.qty)}</td><td class="num">${i.qty ? v(i.cost / i.qty) : "—"}${i.byPrice ? ' <small title="по закупочной цене A — 1С ещё не посчитала себестоимость">A</small>' : ""}</td><td class="num">${v(i.cost)}</td><td class="num">${i.qty ? v(i.rev / i.qty) : "—"}</td><td class="num">${v(i.rev)}</td><td class="num"><b>${v(i.rev - i.cost)}</b></td><td class="num">${finMoney(i.rev - i.cost)}</td></tr>`).join("") +
-        `</tbody></table></div></details>`).join("") + `</div></details>`;
-  }
-  function finRender(d){
-    const s = d.summary;
-    const stat = (label, val, cls, sub) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value ${cls || ""}">${val}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ""}</div>`;
-    finEl("finStats").innerHTML =
-      stat("Поступления", finMoney(s.income), "ok", `записей: ${d.income.length}`) +
-      stat("Оплачено поставщику", finMoney(s.supplier), "", `записей: ${d.supplier.length}`) +
-      stat("Расходы", finMoney(s.expense), "warn", `записей: ${d.expense.length}`) +
-      stat("Счёт на конец", d.start ? finMoney(s.accountEnd) : "—", "accent", d.start ? `на 1-е: ${finMoney(d.start.account)} · депозит: ${finMoney(s.depositEnd)}` : "внесите «Остатки на начало месяца»");
-    finEl("finSales").innerHTML = finSalesHtml(s.sales, stat);
-    const cat = finEl("finCategory"), keep = cat.value;
-    cat.innerHTML = d.categories.map(c => `<option>${esc(c)}</option>`).join(""); if(keep) cat.value = keep;
-    finEl("finClientsList").innerHTML = d.clients.map(c => `<option value="${esc(c)}">`).join("");
-    finEl("finPayeesList").innerHTML = Object.keys(d.payees).map(c => `<option value="${esc(c)}">`).join("");
-    const table = (kind, rows, cols) => !rows.length ? "" :
-      `<div class="fin-list"><h4>${FIN_KIND_TITLE[kind]} · ${finMoney(rows.reduce((a, r) => a + r.sum, 0))}</h4><div class="table-wrap"><table><thead><tr><th>Дата</th>${cols.map(c => `<th>${c[0]}</th>`).join("")}<th class="num">Сумма</th><th></th></tr></thead><tbody>` +
-      rows.map(r => `<tr><td>${esc(r.date)}</td>${cols.map(c => `<td>${esc(r[c[1]] || "")}</td>`).join("")}<td class="num"><b>${finMoney(r.sum)}</b></td><td><button type="button" class="fin-del" title="Удалить" data-fdel="${kind}" data-id="${esc(r.id)}">✕</button></td></tr>`).join("") + `</tbody></table></div></div>`;
-    const cats = s.byCategory.length ? `<div class="fin-list"><h4>Расходы по категориям</h4><div class="table-wrap"><table><tbody>${s.byCategory.map(c => `<tr><td>${esc(c.category)}</td><td class="num">${finMoney(c.sum)}</td></tr>`).join("")}</tbody></table></div></div>` : "";
-    finEl("finLists").innerHTML = (!d.income.length && !d.supplier.length && !d.expense.length && !d.deposit.length) ? `<div class="view-note">За ${finMonthLabel(d.month).toLowerCase()} записей пока нет.</div>` :
-      table("income", d.income, [["Клиент", "client"], ["Комментарий", "comment"]]) +
-      table("supplier", d.supplier, [["Счёт / комментарий", "comment"]]) +
-      cats + table("expense", d.expense, [["Получатель", "payee"], ["Категория", "category"], ["Комментарий", "comment"]]) +
-      table("deposit", d.deposit, [["Комментарий", "comment"]]);
-    finEl("finLists").querySelectorAll("[data-fdel]").forEach(b => b.addEventListener("click", async () => {
-      if(!confirm("Удалить эту запись?")) return;
-      b.disabled = true;
-      try{ await finCall("finDelete", {kind: b.dataset.fdel, id: b.dataset.id}); await finLoad(); }
-      catch(err){ b.disabled = false; alert("Не получилось: " + err.message); }
-    }));
-  }
 
   // ---------- Корректировка: форма ----------
   const adjType = () => (document.querySelector('input[name="adjType"]:checked') || {}).value || "shortage";
