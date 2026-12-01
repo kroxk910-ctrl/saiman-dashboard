@@ -10,7 +10,17 @@
 <script>
   // тема до отрисовки, чтобы не мигало: сохранённый выбор или настройка системы
   (function(){ try{ var t = localStorage.getItem("qmt_theme"); if(t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
-  (function(){ try{ var p = localStorage.getItem("qmt_palette"); if(p && /^[a-z]+$/.test(p) && p !== "aurora") document.documentElement.classList.add("pal-" + p); }catch(e){} })();
+  // свой акцентный цвет (выбор в «Оформлении»)
+  window.qmtApplyAccent = function(hex){
+    var h = document.documentElement.style;
+    if(!hex){ ["--accent","--accent-hover","--accent-dim","--shine","--accent-ink"].forEach(function(k){ h.removeProperty(k); }); return; }
+    h.setProperty("--accent", hex);
+    h.setProperty("--accent-hover", "color-mix(in srgb, " + hex + " 78%, white)");
+    h.setProperty("--shine", "color-mix(in srgb, " + hex + " 45%, white)");
+    h.setProperty("--accent-dim", "color-mix(in srgb, " + hex + " 22%, var(--bg, #0f1214))");
+  };
+  (function(){ try{ var a = localStorage.getItem("qmt_accent"); if(a && /^#[0-9a-f]{6}$/i.test(a)) qmtApplyAccent(a); }catch(e){} })();
+  (function(){ try{ var p = localStorage.getItem("qmt_palette") || "spotlight"; if(p && /^[a-z]+$/.test(p) && p !== "aurora") document.documentElement.classList.add("pal-" + p); }catch(e){} })();
   // действующая тема (с учётом системной) — класс theme-dark на <html>, по нему включается стекло
   (function(){ var h = document.documentElement, mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
     function sync(){ var t = h.getAttribute("data-theme"); h.classList.toggle("theme-dark", t ? t === "dark" : !(mq && mq.matches)); }
@@ -1476,13 +1486,13 @@
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(0,0,0,0.3), 0 0 30px -10px rgba(60,200,130,0.22), 0 20px 50px -20px rgba(0,0,0,0.75);}
   :root.theme-dark #view-finance .fn-miss{border-color:rgba(255,190,90,0.5);}
   :root.theme-dark #view-finance button.fn-stat{transition:transform .35s cubic-bezier(.2,.9,.25,1.2), box-shadow .3s, border-color .2s;}
-  :root.theme-dark #view-finance button.fn-stat:hover{transform:translateY(-3px) scale(1.01); border-color:rgba(140,200,255,0.55);}
+  :root.theme-dark #view-finance button.fn-stat:hover{transform:translateY(-3px) scale(1.01); border-color:color-mix(in srgb, var(--accent) 55%, transparent);}
   :root.theme-dark #view-finance .fn-hdr{background:rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.12);}
   :root.theme-dark #view-finance .fn-tot{background:rgba(255,255,255,0.07); border-top:1px solid rgba(255,255,255,0.14);}
   :root.theme-dark #view-finance .fn-doc > summary{transition:background .2s ease; border-bottom-color:rgba(255,255,255,0.07);}
   :root.theme-dark #view-finance .fn-doc > summary:hover{background:rgba(255,255,255,0.06);}
   :root.theme-dark #view-finance .fn-doc[open]{background:rgba(0,0,0,0.12);}
-  :root.theme-dark #view-finance .fn-doc[open] > summary{background:linear-gradient(90deg, rgba(80,160,255,0.22), rgba(80,160,255,0.04));}
+  :root.theme-dark #view-finance .fn-doc[open] > summary{background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));}
   :root.theme-dark #view-finance .fn-lines th{background:transparent;}
   /* кнопки, поля, чипы — стеклянные капли */
   :root.theme-dark #view-finance :is(.adj-btn, .an-select, .fn-head select, .search-box input, .fn-in, .fn-payform input, .fn-chip){
@@ -1497,8 +1507,8 @@
   :root.theme-dark #view-finance .adj-btn{padding:7px 14px;}
   :root.theme-dark #view-finance :is(.adj-btn, .fn-chip):hover{background:linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.10)); transform:translateY(-1px) scale(1.03);}
   :root.theme-dark #view-finance :is(.adj-btn, .fn-chip):active{transform:scale(.95); transition-duration:.1s;}
-  :root.theme-dark #view-finance .adj-btn.primary{background:linear-gradient(180deg, rgba(120,190,255,0.95), rgba(40,120,220,0.95)); border-color:rgba(255,255,255,0.4); color:#fff;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,0.6), 0 8px 22px -8px rgba(40,130,240,0.8);}
+  :root.theme-dark #view-finance .adj-btn.primary{background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 75%, white), var(--accent)); border-color:rgba(255,255,255,0.4); color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.6), 0 8px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent);}
   :root.theme-dark #view-finance .fn-chip.on{background:linear-gradient(180deg, rgba(255,255,255,0.32), rgba(255,255,255,0.14)); color:#fff;}
   @supports (backdrop-filter:url(#x)){   /* Chrome: лёгкая линза — фон под каплей преломляется */
     :root.theme-dark #view-finance :is(.adj-btn, .fn-chip){backdrop-filter:url(#glassLens) blur(10px) saturate(210%);}
@@ -1567,14 +1577,14 @@
   :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn):hover{background:linear-gradient(180deg, rgba(255,255,255,0.20), rgba(255,255,255,0.08)); transform:translateY(-1px);}
   :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn):active{transform:scale(.96); transition-duration:.1s;}
   :root.theme-dark .filter-chip.active{background:linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.12)); color:#fff; border-color:rgba(255,255,255,0.30);}
-  :root.theme-dark :is(.new-order-btn, .modal-btn.submit, .gz-btn:not(.gz-xls)){background:linear-gradient(180deg, rgba(120,190,255,0.92), rgba(40,120,220,0.92)); border-color:rgba(255,255,255,0.35); color:#fff;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,0.55), 0 8px 22px -8px rgba(40,130,240,0.7);}
+  :root.theme-dark :is(.new-order-btn, .modal-btn.submit, .gz-btn:not(.gz-xls)){background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 75%, white), var(--accent)); border-color:rgba(255,255,255,0.35); color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.55), 0 8px 22px -8px color-mix(in srgb, var(--accent) 60%, transparent);}
   :root.theme-dark :is(.search-box input, .an-select, .gz-f, .rev-input, .modal-box input, .modal-box select, .modal-box textarea){
     background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:14px; color:#eef3f7;
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);
     backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
   }
-  :root.theme-dark :is(.search-box input, .an-select, .gz-f, .rev-input, .modal-box input, .modal-box select, .modal-box textarea):focus{border-color:rgba(120,190,255,0.7); outline:none; box-shadow:0 0 0 3px rgba(74,158,218,0.25);}
+  :root.theme-dark :is(.search-box input, .an-select, .gz-f, .rev-input, .modal-box input, .modal-box select, .modal-box textarea):focus{border-color:color-mix(in srgb, var(--accent) 70%, transparent); outline:none; box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);}
   /* всплывающее: окна, меню статусов, уведомления */
   :root.theme-dark .modal-overlay{background:rgba(4,7,12,0.45); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);}
   :root.theme-dark :is(.modal-box, .status-menu, .toast){
@@ -1724,9 +1734,18 @@
   .look-pals{display:grid; grid-template-columns:repeat(5,1fr); gap:8px;}
   .look-pal{display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:0; color:inherit; font:12px var(--sans); cursor:pointer; padding:0;}
   .look-pal i{display:block; width:48px; height:48px; border-radius:14px; border:2px solid rgba(255,255,255,0.15); box-shadow:inset 0 1px 0 rgba(255,255,255,0.2);}
-  .look-pal.on i{border-color:var(--accent); box-shadow:0 0 0 3px rgba(74,158,218,0.25);}
+  .look-pal.on i{border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);}
   .look-pal[disabled]{opacity:.4; cursor:default;}
   .look-note{font-size:12px; color:var(--ink-faint); margin-top:12px;}
+
+  .look-accs{display:flex; flex-wrap:wrap; gap:10px;}
+  .look-acc{position:relative; width:32px; height:32px; border-radius:50%; border:2px solid rgba(255,255,255,0.18); background:var(--c); cursor:pointer; padding:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.35); transition:transform .2s cubic-bezier(.2,.9,.25,1.3);}
+  .look-acc:hover{transform:scale(1.1);}
+  .look-acc.on{box-shadow:0 0 0 3px rgba(0,0,0,0.35), 0 0 0 5px var(--c);}
+  .look-custom{background:conic-gradient(#e06c75, #e0a043, #5fb88c, #3fb6a8, #4a9eda, #9b8cd9, #e06c75); overflow:hidden;}
+  .look-custom.on{background:var(--c);}
+  .look-custom input{position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; border:0; padding:0;}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
@@ -4947,7 +4966,10 @@
     ["spotlight", "Прожектор", "radial-gradient(80% 60% at 50% 0%, #3a3c42, #0c0d10)"],
     ["slate", "Сланец", "radial-gradient(60% 60% at 25% 20%, #1f7a6c, transparent 70%), linear-gradient(160deg, #0b1716, #080b0f)"]
   ];
-  const curPalette = () => { try{ return localStorage.getItem("qmt_palette") || "aurora"; }catch(e){ return "aurora"; } };
+  const ACCENTS = [["", "Синий (по умолчанию)"], ["#3fb6a8", "Бирюзовый"], ["#5fb88c", "Зелёный"], ["#9b8cd9", "Фиолетовый"], ["#e0a043", "Янтарный"], ["#e06c75", "Коралловый"], ["#c0c7cf", "Серебристый"]];
+  const curAccent = () => { try{ const a = localStorage.getItem("qmt_accent") || ""; return /^#[0-9a-f]{6}$/i.test(a) ? a.toLowerCase() : ""; }catch(e){ return ""; } };
+  function setAccent(hex){ try{ hex ? localStorage.setItem("qmt_accent", hex) : localStorage.removeItem("qmt_accent"); }catch(e){} window.qmtApplyAccent(hex); }
+  const curPalette = () => { try{ return localStorage.getItem("qmt_palette") || "spotlight"; }catch(e){ return "spotlight"; } };   // по умолчанию — строгий «Прожектор»
   function setPalette(k){
     const h = document.documentElement;
     PALETTES.forEach(([p]) => h.classList.remove("pal-" + p));
@@ -4958,13 +4980,16 @@
   function closeLook(){ if(lookPop){ lookPop.remove(); lookPop = null; } }
   function openLook(){
     closeLook();
-    const dark = currentTheme() !== "light", pal = curPalette();
+    const dark = currentTheme() !== "light", pal = curPalette(), acc = curAccent();
     lookPop = document.createElement("div"); lookPop.className = "look-pop"; lookPop.setAttribute("role", "dialog"); lookPop.setAttribute("aria-label", "Оформление");
     lookPop.innerHTML = `<div class="look-h">Тема</div>
       <div class="look-seg"><button type="button" data-look-theme="dark" class="${dark ? "on" : ""}">Тёмная</button><button type="button" data-look-theme="light" class="${dark ? "" : "on"}">Светлая</button></div>
       <div class="look-h">Фон</div>
       <div class="look-pals">${PALETTES.map(([k, name, bg]) => `<button type="button" class="look-pal${k === pal ? " on" : ""}" data-look-pal="${k}"${dark ? "" : " disabled"}><i style="background:${bg}"></i>${name}</button>`).join("")}</div>
-      ${dark ? "" : `<div class="look-note">Фон со стеклом — в тёмной теме</div>`}`;
+      ${dark ? "" : `<div class="look-note">Фон со стеклом — в тёмной теме</div>`}
+      <div class="look-h" style="margin-top:16px">Цвет</div>
+      <div class="look-accs">${ACCENTS.map(([hex, name]) => `<button type="button" class="look-acc${hex === acc ? " on" : ""}" data-look-acc="${hex}" title="${name}" aria-label="${name}" style="--c:${hex || "#4a9eda"}"></button>`).join("")}
+        <label class="look-acc look-custom${acc && !ACCENTS.some(a => a[0] === acc) ? " on" : ""}" title="Свой цвет" style="--c:${acc && !ACCENTS.some(a => a[0] === acc) ? acc : "transparent"}"><input type="color" value="${acc || "#4a9eda"}" data-look-custom aria-label="Свой цвет"></label></div>`;
     document.body.appendChild(lookPop);
     const r = themeBtn.getBoundingClientRect();
     if(r.width){
@@ -4975,7 +5000,11 @@
       const t = e.target.closest("[data-look-theme]"), p = e.target.closest("[data-look-pal]");
       if(t){ setTheme(t.dataset.lookTheme); openLook(); }
       else if(p && !p.disabled){ setPalette(p.dataset.lookPal); openLook(); }
+      else if(e.target.closest("[data-look-acc]")){ setAccent(e.target.closest("[data-look-acc]").dataset.lookAcc); openLook(); }
     });
+    const ci = lookPop.querySelector("[data-look-custom]");
+    ci.addEventListener("input", () => { window.qmtApplyAccent(ci.value); ci.parentElement.style.setProperty("--c", ci.value); });
+    ci.addEventListener("change", () => { setAccent(ci.value.toLowerCase()); openLook(); });
   }
   themeBtn.addEventListener("click", e => { e.stopPropagation(); lookPop ? closeLook() : openLook(); });
   document.addEventListener("mousedown", e => { if(lookPop && !lookPop.contains(e.target) && e.target !== themeBtn) closeLook(); });
