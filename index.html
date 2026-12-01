@@ -1269,6 +1269,15 @@
   .fn-doc > summary{list-style:none; cursor:pointer; border-bottom:1px solid var(--line-soft);}
   .fn-doc > summary::-webkit-details-marker{display:none;}
   .fn-doc > summary:hover{background:var(--panel-2);}
+  .fn-doc .dt{display:flex; align-items:center; gap:6px;}
+  .fn-chev{width:7px; height:7px; flex:none; border-right:1.5px solid var(--ink-faint); border-bottom:1.5px solid var(--ink-faint); transform:rotate(-45deg); transition:transform .2s ease; margin-right:2px;}
+  .fn-doc[open] .fn-chev{transform:rotate(45deg); border-color:var(--accent);}
+  .fn-doc[open] > summary{background:var(--panel-2); box-shadow:inset 3px 0 0 var(--accent);}
+  .fn-doc[open]{border-bottom:1px solid var(--line); }
+  .fn-close{display:block; width:100%; margin:0; padding:8px; background:none; border:0; border-top:1px solid var(--line-soft); color:var(--ink-dim); font:inherit; font-size:12px; cursor:pointer;}
+  .fn-close::after{content:""; display:inline-block; width:6px; height:6px; margin-left:8px; border-left:1.5px solid currentColor; border-top:1.5px solid currentColor; transform:translateY(1px) rotate(45deg);}
+  .fn-close:hover, .fn-close:focus-visible{color:var(--ink); background:var(--panel-2);}
+  @media (prefers-reduced-motion: reduce){ .fn-chev{transition:none;} }
   .fn-doc.miss > summary{box-shadow:inset 3px 0 0 var(--wait);}
   .fn-doc .doc{color:var(--ink-dim); font-size:12px;} .fn-doc .doc small{display:block; color:var(--ink); font-size:12px; margin-top:2px;} .fn-doc .doc small.none{color:var(--ink-faint);}
   .fn-ship{font-size:12px; font-weight:600;} .fn-ship small{display:block; font-weight:400; color:var(--ink-faint); font-size:11px;}
@@ -5476,12 +5485,12 @@
     { const sel = document.getElementById("finSortSel"), val = finSort.key + ":" + finSort.dir; if([...sel.options].some(o => o.value === val)) sel.value = val; }
     const hd = (key, label, cls) => { const on = finSort.key === key; return `<button type="button" class="fn-sort${cls ? " " + cls : ""}${on ? " on" : ""}" data-fsort="${key}" aria-sort="${on ? (finSort.dir > 0 ? "ascending" : "descending") : "none"}">${label}${on ? (finSort.dir > 0 ? " ↑" : " ↓") : ""}</button>`; };
     const rows = shown.map(d => { const lv = finDocLevel(d), mk = d.missing ? null : finMarkup(d.margin, d.cost); return `<details class="fn-doc${d.missing ? " miss" : ""}${lv ? " " + lv : ""}"><summary>
-        <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}${finPayCell(d, v)}
+        <span class="dt"><i class="fn-chev" aria-hidden="true"></i>${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}${finPayCell(d, v)}
         <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}${mk != null ? `<small class="mk" title="Наценка: вал ÷ закупка без НДС">${finPct(mk)}</small>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
       ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
         <td class="fn-pc">${l.price == null ? priceInput(l.code || l.name, l.name, "", d.doc) : `${finMoney(l.price)}${l.deal ? ' <small class="fn-man deal" title="цена только для этой реализации">сделка</small>' : l.manual ? ' <small class="fn-man" title="цена вписана вручную">вручную</small>' : ""}<button type="button" class="fn-edit" title="Изменить закупочную цену" data-pedit="${esc(l.code || l.name)}" data-pname="${esc(l.name)}" data-pval="${l.price}" data-pdoc="${esc(d.doc)}"${l.deal ? " data-pdeal=\"1\"" : ""}>✎</button>`}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
-      </tbody></table>${finDocPays(d)}</details>`; }).join("");
+      </tbody></table>${finDocPays(d)}<button type="button" class="fn-close" data-fnclose>Свернуть</button></details>`; }).join("");
     document.getElementById("finStats").innerHTML = stats;
     const chipBar = chips.length ? `<div class="fn-chips" role="group" aria-label="Требуют внимания">${chips.map(c => `<button type="button" class="fn-chip ${c.tone}${finChip === c.key ? " on" : ""}" data-chip="${c.key}" aria-pressed="${finChip === c.key}">${esc(c.label)} <b>${c.n}</b></button>`).join("")}${finChip ? `<button type="button" class="fn-plan-edit" data-chip="">показать все</button>` : ""}</div>` : "";
     const special = finChip === "waiting" ? finWaitingHtml(v) : finChip === "unalloc" ? finUnallocHtml(v) : finChip === "noprice" ? missing : "";
@@ -5516,6 +5525,8 @@
   document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
   document.getElementById("finHost").addEventListener("click", async e => {
+    const fc = e.target.closest("[data-fnclose]");
+    if(fc){ const dt = fc.closest("details"); dt.open = false; dt.querySelector("summary").focus(); return; }
     const ch = e.target.closest("[data-chip]");
     if(ch){ finChip = finChip === ch.dataset.chip ? "" : ch.dataset.chip; finRender(); return; }
     const pa = e.target.closest("[data-payattach]"), pu = e.target.closest("[data-payunpin]"), pd = e.target.closest("[data-paydel]");
