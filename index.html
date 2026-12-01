@@ -776,7 +776,9 @@
   .sv-acts{display:flex; gap:6px; flex-wrap:wrap;}
   .sv-status{font-size:13px; margin-top:6px; color:var(--ink-dim);}
   .sv-status.bad{color:var(--bad, #c0392b);} .sv-status.ok{color:var(--ok);}
-  .sv-details{margin-top:10px;} .sv-details > summary{cursor:pointer; font-weight:600; color:var(--ink);}
+  .sv-details{margin-top:10px;}
+  #stockValueCard .sv-details > summary{display:none;}
+  .sv-tabs{margin:12px 0 0;} .sv-details > summary{cursor:pointer; font-weight:600; color:var(--ink);}
   .sv-details table td.num, .sv-details table th.num{text-align:right; white-space:nowrap;}
   .sv-price{font:inherit; color:inherit; background:none; border:0; border-bottom:1px dashed var(--ink-faint); padding:0 1px; cursor:pointer;} .sv-price:hover{color:var(--accent);}
   .sv-price.manual{color:var(--accent); font-weight:600;} .sv-price.empty{color:var(--accent); border-bottom-style:solid;} .sv-man{font-size:11px;}
@@ -1965,7 +1967,8 @@
         </div>
       </div>
       <div class="sv-status" id="svStatus"></div>
-      <details class="sv-details" id="svMissBox" open hidden><summary id="svMissSum">Без закупочной цены</summary><div class="table-wrap" id="svMiss"></div></details>
+      <div class="fn-chips sv-tabs" id="svTabs" role="group" aria-label="Что показать"></div>
+      <details class="sv-details" id="svMissBox" hidden><summary id="svMissSum">Без закупочной цены</summary><div class="table-wrap" id="svMiss"></div></details>
       <details class="sv-details" id="svItemsBox" hidden><summary id="svItemsSum">По позициям</summary><div class="table-wrap" id="svTable"></div></details>
       <details class="sv-details" id="svHidBox" hidden><summary id="svHidSum">Скрытые</summary><div class="table-wrap" id="svHid"></div></details>
     </div>
@@ -5531,11 +5534,27 @@
       const hid = r.hidden || [], hb = document.getElementById("svHidBox");
       hb.hidden = !hid.length;
       document.getElementById("svHidSum").textContent = `Скрытые — не нужны в стоимости склада (${hid.length})`;
+      svTabsRender();
       document.getElementById("svHid").innerHTML = `<table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Кол-во</th><th></th></tr></thead><tbody>` +
         hid.map(i => `<tr><td class="code">${esc(i.code)}</td><td class="name">${esc(i.name)}</td><td class="num">${fmtNum(i.qty)}</td><td class="num"><button type="button" class="sv-hide" data-svunhide="${esc(i.code)}" data-name="${esc(i.name || "")}">Вернуть</button></td></tr>`).join("") + `</tbody></table>`;
     }catch(err){ svStatus("Не получилось посчитать: " + err.message, "bad"); }
     finally{ svBusy = false; finStockRefresh(); }
   }
+  // Вкладки-кнопки панели стоимости склада: показывают один список за раз
+  const SV_TABS = [["svMissBox", "svMissSum", "Без закупочной цены", "wait"], ["svItemsBox", "svItemsSum", "По позициям", "acc"], ["svHidBox", "svHidSum", "Скрытые", ""]];
+  function svTabsRender(){
+    const host = document.getElementById("svTabs");
+    host.innerHTML = SV_TABS.filter(([box]) => !document.getElementById(box).hidden).map(([box, sum, label, tone]) => {
+      const n = (document.getElementById(sum).textContent.match(/\((\d+)\)\s*$/) || [])[1] || "";
+      const on = document.getElementById(box).open;
+      return `<button type="button" class="fn-chip ${tone}${on ? " on" : ""}" data-svtab="${box}" aria-pressed="${on}">${label}${n ? ` <b>${n}</b>` : ""}</button>`;
+    }).join("");
+  }
+  document.getElementById("svTabs").addEventListener("click", e => {
+    const b = e.target.closest("[data-svtab]"); if(!b) return;
+    SV_TABS.forEach(([box]) => { const d = document.getElementById(box); d.open = box === b.dataset.svtab ? !d.open : false; });
+    svTabsRender();
+  });
   // Ручная цена позиции: нажать на цену → вписать свою → Enter. Пустое поле — вернуть цену из прайса.
   function svPriceCell(i){
     const tip = i.manual ? `Цена вписана вручную${i.listPrice ? " · по прайсу " + svMoney(i.listPrice) : ""}. Нажмите, чтобы изменить` : "Нажмите, чтобы вписать свою цену";
