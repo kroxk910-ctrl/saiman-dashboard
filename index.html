@@ -1489,7 +1489,8 @@
     backdrop-filter:blur(16px) saturate(200%); -webkit-backdrop-filter:blur(16px) saturate(200%);
     transition:background .25s, border-color .2s, transform .35s cubic-bezier(.2,.9,.25,1.3), box-shadow .25s;
   }
-  :root.theme-dark #view-finance :is(.an-select, .search-box input, .fn-in, .fn-payform input){border-radius:14px;}
+  :root.theme-dark #view-finance :is(.fn-in, .fn-payform input){border-radius:14px;}
+  :root.theme-dark #view-finance :is(.an-select, .search-box input){border-radius:999px; height:40px;}
   :root.theme-dark #view-finance .adj-btn{padding:7px 14px;}
   :root.theme-dark #view-finance :is(.adj-btn, .fn-chip):hover{background:linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.10)); transform:translateY(-1px) scale(1.03);}
   :root.theme-dark #view-finance :is(.adj-btn, .fn-chip):active{transform:scale(.95); transition-duration:.1s;}
@@ -1538,21 +1539,22 @@
   }
 
   /* ---- стекло для всех разделов ---- */
-  :root.theme-dark :is(.table-wrap, .stat, .an-card, .gz-card, .gz-pin, .sv-card, .state-box, .sec-tile, .home-act, .rec > button, .notif-row){
+  :root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .state-box, .sec-tile, .home-act, .rec > button, .notif-row){
     background:linear-gradient(155deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.025) 45%, rgba(255,255,255,0.05) 100%);
     border:1px solid rgba(255,255,255,0.16);
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.40), inset 0 -1px 0 rgba(0,0,0,0.30), 0 18px 44px -22px rgba(0,0,0,0.75);
     backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
   }
   :root.theme-dark :is(.table-wrap, .an-card, .gz-card, .gz-pin, .sv-card){border-radius:22px;}
-  :root.theme-dark :is(.stat, .state-box, .sec-tile, .home-act){border-radius:20px;}
+  :root.theme-dark :is(.stats){border-radius:22px;}
+  :root.theme-dark :is(.state-box, .sec-tile, .home-act){border-radius:20px;}
   :root.theme-dark .table-wrap thead th{background:rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.12); color:var(--ink-dim);}
   :root.theme-dark .table-wrap tbody tr{border-color:rgba(255,255,255,0.07);}
   :root.theme-dark .table-wrap tbody tr:hover{background:rgba(255,255,255,0.05);}
   :root.theme-dark .table-wrap td, :root.theme-dark .table-wrap th{border-color:rgba(255,255,255,0.07);}
   :root.theme-dark .table-wrap tbody tr:nth-child(even){background-color:rgba(255,255,255,0.015);}
   /* кнопки, поля, чипы — капли */
-  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .user-pill, .topbar button:not(.tab-btn)){
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .topbar button:not(.tab-btn)){
     background:linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.035));
     border:1px solid rgba(255,255,255,0.18); border-radius:999px; color:#eef3f7;
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.40), inset 0 -1px 0 rgba(0,0,0,0.25), 0 6px 16px -8px rgba(0,0,0,0.6);
@@ -1582,6 +1584,62 @@
   :root.theme-dark .badge{backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);}
   /* мобильная нижняя панель — стеклянная капсула */
   :root.theme-dark .app-nav{background:rgba(14,18,26,0.55); border-top:1px solid rgba(255,255,255,0.12); backdrop-filter:blur(28px) saturate(180%); -webkit-backdrop-filter:blur(28px) saturate(180%);}
+
+  /* ---- поля и отступы: текст не липнет к рамкам ---- */
+  :root.theme-dark .user-pill{background:none; border:0; box-shadow:none; padding:0 4px;}
+  :root.theme-dark .topbar button:not(.tab-btn){padding-left:14px; padding-right:14px;}
+  :root.theme-dark .table-wrap :is(th, td):first-child{padding-left:22px;}
+  :root.theme-dark .table-wrap :is(th, td):last-child{padding-right:22px;}
+  :root.theme-dark .table-wrap :is(th, td){padding-top:11px; padding-bottom:11px;}
+  :root.theme-dark .table-wrap td .req-edit + *, :root.theme-dark .table-wrap td.req-id{white-space:nowrap;}
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn){padding-left:14px; padding-right:14px;}
+  :root.theme-dark .search-box input{padding-left:40px; padding-right:14px;}
+  :root.theme-dark :is(.an-select, .gz-head select, .mgr-pick){padding:7px 32px 7px 14px; border-radius:999px;}
+  :root.theme-dark :is(.gz-head select, .mgr-pick){background:linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.035)); border:1px solid rgba(255,255,255,0.18); color:#eef3f7;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.35); font:14px var(--sans);}
+  :root.theme-dark .mgr-pick{border-color:rgba(217,154,61,0.55); max-width:100%; text-overflow:ellipsis;}
+  :root.theme-dark .stats{gap:0;}
+  :root.theme-dark .stat{background:transparent; border:0; box-shadow:none; padding:16px 22px;}
+  :root.theme-dark .stat + .stat{border-left:1px solid rgba(255,255,255,0.08);}
+  :root.theme-dark .stat-label{color:var(--ink-dim); font-size:12.5px;}
+  :root.theme-dark .stat-value{font-size:24px; margin-top:4px;}
+  :root.theme-dark .state-box{padding:28px 24px;}
+  :root.theme-dark :is(.gz-card, .an-card, .sv-card){padding:18px 22px;}
+  :root.theme-dark .badge{padding:4px 10px; border-radius:999px;}
+  :root.theme-dark :is(.status-menu button){padding:10px 16px;}
+  :root.theme-dark .modal-box{padding:22px 24px;}
+  :root.theme-dark .toast{padding:14px 18px;}
+  @media (max-width:760px){
+    :root.theme-dark .table-wrap tbody tr{padding:14px 18px !important;}
+    :root.theme-dark .table-wrap :is(th, td):first-child, :root.theme-dark .table-wrap :is(th, td):last-child{padding-left:0; padding-right:0;}
+    :root.theme-dark .mgr-pick{max-width:58vw;}
+  }
+
+  /* газ: размеры — подпись над числом, таблицы — ровные колонки */
+  .gz-size{display:flex; flex-direction:column; align-items:flex-start; gap:2px;}
+  .gz-size .n{text-align:left;}
+  :root.theme-dark .gz-size{background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.10); border-radius:14px; padding:10px 14px;}
+  :root.theme-dark .gz-size .n{font-size:12.5px; color:var(--ink-dim);} :root.theme-dark .gz-size .q{font-size:22px;}
+  .gz-tab th, .gz-tab td{padding:10px 12px;}
+  .gz-tab th:first-child, .gz-tab td:first-child{padding-left:0;} .gz-tab th:last-child, .gz-tab td:last-child{padding-right:0;}
+  .gz-tab th{vertical-align:bottom; white-space:nowrap;} .gz-tab td{vertical-align:middle;}
+  .gz-tab th.l, .gz-tab td.l{text-align:left;}
+  :root.theme-dark .gz-tab th{font-size:12px; color:var(--ink-dim); border-bottom:1px solid rgba(255,255,255,0.12);}
+  :root.theme-dark .gz-tab td{border-top-color:rgba(255,255,255,0.07);}
+  /* панели инструментов: все элементы одной высоты и на одной линии */
+  .toolbar, .fn-tools{align-items:center;}
+  :root.theme-dark :is(.toolbar, .fn-tools) :is(.search-box input, .an-select, select, .new-order-btn, .adj-btn){height:40px; box-sizing:border-box;}
+  :root.theme-dark :is(.toolbar, .fn-tools) .search-box{margin:0;}
+  :root.theme-dark :is(.toolbar, .fn-tools) :is(.an-select, select){line-height:1.2; padding-top:0; padding-bottom:0;}
+  :root.theme-dark .fn-tools{gap:10px;}
+  :root.theme-dark :is(.toolbar, .fn-tools) .search-box input{border-radius:999px;}
+
+  :root.theme-dark .gz-uf{gap:8px;} :root.theme-dark .gz-pill{border-radius:12px; padding:9px 12px; font-size:12.5px;}
+  :root.theme-dark .gz-pt .gz-tab th:last-child, :root.theme-dark .gz-pt .gz-tab td:last-child{padding-right:2px;}
+
+  #requestsTableHost td:nth-child(2), #unrealizedTableHost td:nth-child(2){white-space:nowrap;}
+  :root.theme-dark .mgr-pick{border-color:rgba(217,154,61,0.6) !important; color:#f3d9ad;}
+  :root.theme-dark .state-box{background:linear-gradient(155deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
