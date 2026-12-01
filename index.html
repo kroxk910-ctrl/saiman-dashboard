@@ -1233,13 +1233,15 @@
   .fn-setp{flex-wrap:wrap; justify-content:flex-end;}
   .fn-in{width:120px; background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:13px var(--sans);}
   .fn-list{background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
-  .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:90px minmax(0,1.3fr) minmax(0,1.6fr) 130px 130px 130px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
+  .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:90px minmax(0,1.2fr) minmax(0,1.5fr) 120px 120px 120px 120px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
   .fn-hdr{color:var(--ink-faint); font-size:11px; border-bottom:1px solid var(--line);}
   .fn-doc > summary{list-style:none; cursor:pointer; border-bottom:1px solid var(--line-soft);}
   .fn-doc > summary::-webkit-details-marker{display:none;}
   .fn-doc > summary:hover{background:var(--panel-2);}
   .fn-doc.miss > summary{box-shadow:inset 3px 0 0 var(--wait);}
-  .fn-doc .doc{color:var(--ink-dim); font-size:12px;} .fn-doc .cl small{display:block; color:var(--ink-faint); font-size:11px;}
+  .fn-doc .doc{color:var(--ink-dim); font-size:12px;} .fn-doc .doc small{display:block; color:var(--ink); font-size:12px; margin-top:2px;} .fn-doc .doc small.none{color:var(--ink-faint);}
+  .fn-ship{font-size:12px; font-weight:600;} .fn-ship small{display:block; font-weight:400; color:var(--ink-faint); font-size:11px;}
+  .fn-ship.ok{color:var(--ok);} .fn-ship.wait{color:var(--wait);} .fn-ship.bad{color:var(--danger);} .fn-ship.none{color:var(--ink-faint); font-weight:400;}
   .n{text-align:right; white-space:nowrap;} .mg{font-weight:600; color:var(--ok);} .neg{color:var(--danger) !important;}
   .fn-tot{font-weight:700; background:var(--panel-2);}
   table.fn-lines{width:100%; min-width:0; border-collapse:collapse; font-size:12px; margin:0 0 6px;}
@@ -5291,6 +5293,14 @@
     finRender();
   }
   let svLast = null;
+  // Отгрузка со склада: статус заявки, созданной по реализации 1С
+  function finShipCell(d){
+    const sh = d.ship;
+    if(!d.real) return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации">—</span>`;
+    if(!sh || sh.noReq) return `<span class="fn-ship none" title="Реализация была до автозаявок — склад её не отмечал">заявки нет</span>`;
+    const cls = sh.shipped ? "ok" : sh.status === "Отменена" ? "bad" : "wait";
+    return `<span class="fn-ship ${cls}" title="Заявка на склад ${esc(sh.req || "")}">${esc(sh.status)}${sh.shipped && sh.shipDate ? `<small>${esc(sh.shipDate)}</small>` : sh.req ? `<small>заявка ${esc(sh.req)}</small>` : ""}</span>`;
+  }
   function finStockStat(){
     const open = document.getElementById("stockValueCard").classList.contains("open"), r = svLast;
     const miss = r && r.missing ? r.missing.length : 0;
@@ -5322,7 +5332,7 @@
     const missing = v.missing.length ? `<div class="fn-miss"><div class="fn-miss-h">Нет закупочной цены — впишите, вал пересчитается</div>
       ${v.missing.map(m => `<div class="fn-miss-r"><b>${esc(m.code || "без кода")}</b><span>${esc(m.name)}</span>${priceInput(m.code || m.name, m.name)}</div>`).join("")}</div>` : "";
     const rows = v.docs.map(d => `<details class="fn-doc${d.missing ? " miss" : ""}"><summary>
-        <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, ""))}</span><span class="cl">${esc(d.client)}<small>${esc(d.manager)}</small></span>
+        <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}
         <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
       ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
@@ -5330,9 +5340,9 @@
       </tbody></table></details>`).join("");
     document.getElementById("finStats").innerHTML = stats;
     host.innerHTML = missing + (v.docs.length ? `<div class="fn-list">
-      <div class="fn-hdr"><span>Дата</span><span>Документ</span><span>Покупатель · менеджер</span><span class="n">Продажа с НДС</span><span class="n">Закупка</span><span class="n">Вал</span></div>
+      <div class="fn-hdr"><span>Дата</span><span>Документ</span><span>Покупатель</span><span>Склад</span><span class="n">Продажа с НДС</span><span class="n">Закупка</span><span class="n">Вал</span></div>
       ${rows}
-      <div class="fn-tot"><span></span><span>Итого за ${esc(finMonthName(v.month))}</span><span></span><span class="n">${finMoney(t.sale)}</span><span class="n">${finMoney(t.cost)}</span><span class="n">${finMoney(t.margin)}</span></div>
+      <div class="fn-tot"><span></span><span>Итого за ${esc(finMonthName(v.month))}</span><span></span><span></span><span class="n">${finMoney(t.sale)}</span><span class="n">${finMoney(t.cost)}</span><span class="n">${finMoney(t.margin)}</span></div>
     </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
