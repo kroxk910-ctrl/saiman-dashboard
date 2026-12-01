@@ -1248,6 +1248,12 @@
   .fn-sort{background:none; border:0; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer;} .fn-sort.n{text-align:right;}
   .fn-sort:hover, .fn-sort:focus-visible{color:var(--ink);} .fn-sort.on{color:var(--accent);}
   .fn-tools{margin:0 0 10px;}
+  .fn-chips{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 10px;}
+  .fn-chip{font:inherit; font-size:13px; padding:5px 11px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--ink-dim); cursor:pointer;}
+  .fn-chip b{font-weight:700; margin-left:2px;} .fn-chip.wait b{color:var(--wait);} .fn-chip.bad b{color:var(--danger);} .fn-chip.acc b{color:var(--accent);}
+  .fn-chip:hover, .fn-chip:focus-visible{color:var(--ink); border-color:var(--ink-faint);}
+  .fn-chip.on{color:var(--ink); background:var(--panel-2);} .fn-chip.on.wait{border-color:var(--wait);} .fn-chip.on.bad{border-color:var(--danger);} .fn-chip.on.acc{border-color:var(--accent);}
+  .fn-payblock-h{font-size:13px; font-weight:600; color:var(--ink); padding:2px 0 6px;}
   .fn-payform{display:grid; grid-template-columns:130px minmax(0,1fr) 150px; gap:10px; align-items:end; margin:0 0 14px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel);}
   .fn-payform label{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--ink-dim);} .fn-payform label.wide{grid-column:1/-1;}
   .fn-payform input{background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:14px var(--sans);}
@@ -5320,7 +5326,7 @@
   // ---------- Финансы: вал по каждой реализации за месяц (админ и руководитель) ----------
   // Продажи — отчёт 1С «Валовая прибыль» (без НДС), закупка — прайс кат. A или вписанная цена (с НДС).
   // Вал = (продажная с НДС − закупочная) / 1,16, где продажная с НДС = выручка 1С × 1,16.
-  let finView = null, finMonthPick = "", finLowOnly = false;
+  let finView = null, finMonthPick = "", finChip = "";   // finChip: low | nopay | waiting | unalloc | noprice
   let finSort = {key: "date", dir: -1}, finQuery = "", finShipFilter = "", finPayFilter = "";
   // оплата заказа: paid — оплачен (допуск 1 ₸), part — частично, unpaid — нет оплат
   const finPayKind = d => { const paid = Number(d.paid) || 0; return paid >= d.sale - 1 && d.sale > 0 ? "paid" : paid > 0 ? "part" : "unpaid"; };
@@ -5329,15 +5335,14 @@
     return `<div class="fn-pays"><b>Оплаты</b>${d.pays.map(p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}</span><span class="fn-payhow">${esc(p.how)}</span>
       <span>${p.manual ? `<button type="button" class="fn-plan-edit" data-payunpin="${esc(p.id)}">открепить</button>` : ""}${p.src === "вручную" ? ` <button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span></div>`).join("")}</div>`;
   }
-  function finPayBlocks(v){
-    if(!v.pay) return v.payError ? `<div class="fn-low">Оплаты не загрузились: ${esc(v.payError)}</div>` : "";
-    let h = "";
-    if(v.pay.waiting.length) h += `<details class="fn-payblock bad" open><summary>Оплачено — реализации нет (${v.pay.waiting.length})</summary>
-      ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(/^\d+-\d+$/.test(w.no) ? w.no.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-") : w.no)}</b> · ${esc(w.payer)}</span><span class="fn-payhow">в 1С нет реализации по этому заказу</span><span></span></div>`).join("")}</details>`;
-    if(v.pay.unallocated.length) h += `<details class="fn-payblock" open><summary>Неразнесённые оплаты (${v.pay.unallocated.length}) — закрепите за заказом</summary>
+  function finWaitingHtml(v){
+    return `<div class="fn-payblock bad"><div class="fn-payblock-h">Оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
+      ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(/^\d+-\d+$/.test(w.no) ? w.no.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-") : w.no)}</b> · ${esc(w.payer)}</span><span class="fn-payhow">${w.pays.length > 1 ? w.pays.length + " платежа" : ""}</span><span></span></div>`).join("")}</div>`;
+  }
+  function finUnallocHtml(v){
+    return `<div class="fn-payblock"><div class="fn-payblock-h">В назначении нет номера заказа — выберите заказ и закрепите</div>
       ${v.pay.unallocated.map(p => `<div class="fn-payrow un"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}<small>${esc(p.why)}</small></span>
-        <span class="fn-setp"><select class="an-select" data-payorder="${esc(p.id)}" aria-label="Заказ для оплаты">${finOrderOptions(v, p.payer)}</select><button type="button" class="adj-btn" data-payattach="${esc(p.id)}">Закрепить</button>${p.src === "вручную" ? `<button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span></div>`).join("")}</details>`;
-    return h;
+        <span class="fn-setp"><select class="an-select" data-payorder="${esc(p.id)}" aria-label="Заказ для оплаты">${finOrderOptions(v, p.payer)}</select><button type="button" class="adj-btn" data-payattach="${esc(p.id)}">Закрепить</button>${p.src === "вручную" ? `<button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span><span></span></div>`).join("")}</div>`;
   }
   function finPayCell(d, v){
     const k = finPayKind(d), paid = Number(d.paid) || 0;
@@ -5366,10 +5371,12 @@
       default: return Number(d[key]) || 0;
     }
   }
+  const finNoPay = d => !!d.real && finPayKind(d) !== "paid";   // реализация есть, оплаты (полной) нет
   function finVisibleDocs(v){
     const q = finQuery.trim().toLowerCase();
     const list = v.docs.filter(d => {
-      if(finLowOnly && !finDocLevel(d)) return false;
+      if(finChip === "low" && !finDocLevel(d)) return false;
+      if(finChip === "nopay" && !finNoPay(d)) return false;
       if(finShipFilter && finShipKind(d) !== finShipFilter) return false;
       if(finPayFilter && finPayKind(d) !== finPayFilter) return false;
       if(!q) return true;
@@ -5461,8 +5468,15 @@
     </div>`;
     const missing = v.missing.length ? `<div class="fn-miss"><div class="fn-miss-h">Нет закупочной цены — впишите, вал пересчитается</div>
       ${v.missing.map(m => `<div class="fn-miss-r"><b>${esc(m.code || "без кода")}</b><span>${esc(m.name)}</span>${priceInput(m.code || m.name, m.name)}</div>`).join("")}</div>` : "";
-    const lows = v.docs.filter(d => finDocLevel(d));
-    if(!lows.length) finLowOnly = false;
+    const hasPay = !!(v.pay && v.pay.count);
+    const chips = [
+      {key: "nopay", label: "Реализация есть, не оплачено", n: hasPay ? v.docs.filter(finNoPay).length : 0, tone: "wait"},
+      {key: "waiting", label: "Оплачено, реализации нет", n: v.pay ? v.pay.waiting.length : 0, tone: "bad"},
+      {key: "unalloc", label: "Неразнесённые оплаты", n: v.pay ? v.pay.unallocated.length : 0, tone: "acc"},
+      {key: "low", label: `Наценка ниже ${FIN_LOW_MARKUP}%`, n: v.docs.filter(d => finDocLevel(d)).length, tone: "wait"},
+      {key: "noprice", label: "Нет закупочной цены", n: v.missing.length, tone: "acc"}
+    ].filter(c => c.n);
+    if(finChip && !chips.some(c => c.key === finChip)) finChip = "";
     const shown = finVisibleDocs(v), filtered = shown.length !== v.docs.length;
     const st = shown.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; a.paid += Number(d.paid) || 0; return a; }, {sale: 0, cost: 0, margin: 0, paid: 0});
     document.getElementById("finTools").hidden = !v.docs.length;
@@ -5477,9 +5491,11 @@
         <td class="fn-pc">${l.price == null ? priceInput(l.code || l.name, l.name, "", d.doc) : `${finMoney(l.price)}${l.deal ? ' <small class="fn-man deal" title="цена только для этой реализации">сделка</small>' : l.manual ? ' <small class="fn-man" title="цена вписана вручную">вручную</small>' : ""}<button type="button" class="fn-edit" title="Изменить закупочную цену" data-pedit="${esc(l.code || l.name)}" data-pname="${esc(l.name)}" data-pval="${l.price}" data-pdoc="${esc(d.doc)}"${l.deal ? " data-pdeal=\"1\"" : ""}>✎</button>`}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
       </tbody></table>${finDocPays(d)}</details>`; }).join("");
     document.getElementById("finStats").innerHTML = stats;
-    const lowBar = lows.length ? `<div class="fn-low"><span>${lows.length === 1 ? "1 сделка" : lows.length + (lows.length < 5 ? " сделки" : " сделок")} с наценкой ниже ${FIN_LOW_MARKUP}% или в минус — проверьте закупочные цены</span>
-      <button type="button" class="fn-plan-edit" data-lowtoggle>${finLowOnly ? "показать все" : "показать только их"}</button></div>` : "";
-    host.innerHTML = finPayBlocks(v) + missing + lowBar + (v.docs.length ? `<div class="fn-list">
+    const chipBar = chips.length ? `<div class="fn-chips" role="group" aria-label="Требуют внимания">${chips.map(c => `<button type="button" class="fn-chip ${c.tone}${finChip === c.key ? " on" : ""}" data-chip="${c.key}" aria-pressed="${finChip === c.key}">${esc(c.label)} <b>${c.n}</b></button>`).join("")}${finChip ? `<button type="button" class="fn-plan-edit" data-chip="">показать все</button>` : ""}</div>` : "";
+    const special = finChip === "waiting" ? finWaitingHtml(v) : finChip === "unalloc" ? finUnallocHtml(v) : finChip === "noprice" ? missing : "";
+    document.getElementById("finTools").hidden = !v.docs.length || !!special;
+    if(special){ host.innerHTML = chipBar + special; return; }
+    host.innerHTML = chipBar + (v.docs.length ? `<div class="fn-list">
       <div class="fn-hdr">${hd("date", "Дата")}${hd("doc", "Документ")}${hd("client", "Покупатель")}${hd("ship", "Склад")}${hd("pay", "Оплата")}${hd("sale", "Продажа с НДС", "n")}${hd("cost", "Закупка", "n")}${hd("margin", "Вал", "n")}</div>
       ${rows || `<div class="fn-empty">Ничего не нашлось — измените поиск или фильтр</div>`}
       <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span>${v.pay && v.pay.count ? `<small class="fn-totpaid">оплачено ${finMoney(st.paid)}</small>` : ""}</span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
@@ -5508,7 +5524,8 @@
   document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
   document.getElementById("finHost").addEventListener("click", async e => {
-    if(e.target.closest("[data-lowtoggle]")){ finLowOnly = !finLowOnly; finRender(); return; }
+    const ch = e.target.closest("[data-chip]");
+    if(ch){ finChip = finChip === ch.dataset.chip ? "" : ch.dataset.chip; finRender(); return; }
     const pa = e.target.closest("[data-payattach]"), pu = e.target.closest("[data-payunpin]"), pd = e.target.closest("[data-paydel]");
     if(pa || pu || pd){
       e.preventDefault();
