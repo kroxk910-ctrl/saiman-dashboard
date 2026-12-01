@@ -1407,8 +1407,9 @@
     --line-soft: rgba(255,255,255,0.08);
     --line: rgba(255,255,255,0.14);
     --panel-2: rgba(255,255,255,0.08);
-    --ink-faint: #8b95a0;
-    --ink-dim: #b9c2ca;
+    --ink-faint: #9ba7b2;
+    --ink-dim: #c6cfd7;
+    --ink: #f3f6f9;
     background:linear-gradient(180deg, #0b1018 0%, #080b11 100%);
   }
   /* аврора: крупные цветные пятна, медленно плывут */
@@ -1498,6 +1499,38 @@
   }
   :root.theme-dark #view-finance .fn-bar{background:rgba(255,255,255,0.10); height:8px; box-shadow:inset 0 1px 2px rgba(0,0,0,0.4);}
   :root.theme-dark #view-finance .fn-bar i{background:linear-gradient(90deg, #2fbf86, #9ff5cf); box-shadow:0 0 16px rgba(80,230,160,0.7);}
+
+  /* типографика на стекле: крупнее, контрастнее, лёгкая тень под текстом */
+  :root.theme-dark #view-finance{font-size:15px;}
+  :root.theme-dark #view-finance :is(.fn-list, .fn-stat, .fn-payblock, .sv-card){text-shadow:0 1px 2px rgba(0,0,0,0.35);}
+  :root.theme-dark #view-finance .fn-head h2{font-size:22px; font-weight:700; letter-spacing:-0.01em;}
+  :root.theme-dark #view-finance .fn-upd{font-size:13px; color:var(--ink-dim);}
+  :root.theme-dark #view-finance .fn-stat .l{font-size:14px; color:var(--ink-dim); font-weight:500;}
+  :root.theme-dark #view-finance .fn-stat .v{font-size:32px; font-weight:700; letter-spacing:-0.02em; margin-top:6px;}
+  :root.theme-dark #view-finance .fn-stat .s{font-size:13.5px; color:var(--ink-dim); margin-top:4px;}
+  :root.theme-dark #view-finance .fn-avgmk{font-size:14px; color:var(--ink-dim);}
+  :root.theme-dark #view-finance .fn-plan-row{font-size:14px;} :root.theme-dark #view-finance .fn-plan-row b{font-size:17px;}
+  :root.theme-dark #view-finance .fn-plan-edit{font-size:13px;}
+  :root.theme-dark #view-finance .fn-hdr{font-size:12.5px; color:var(--ink-dim); font-weight:500; letter-spacing:.01em; padding-top:11px; padding-bottom:11px;}
+  :root.theme-dark #view-finance .fn-doc > summary, :root.theme-dark #view-finance .fn-tot{font-size:15px; padding-top:12px; padding-bottom:12px;}
+  :root.theme-dark #view-finance .fn-doc .dt{font-weight:600;}
+  :root.theme-dark #view-finance .fn-doc .doc{font-size:13.5px; color:var(--ink-dim);} :root.theme-dark #view-finance .fn-doc .doc small{font-size:13.5px; color:var(--ink); font-weight:500; margin-top:3px;}
+  :root.theme-dark #view-finance .fn-doc .cl{font-weight:500;}
+  :root.theme-dark #view-finance .fn-ship{font-size:13.5px;} :root.theme-dark #view-finance .fn-ship small{font-size:12.5px; color:var(--ink-faint);}
+  :root.theme-dark #view-finance .fn-doc .n{font-weight:500;} :root.theme-dark #view-finance .fn-doc .mg{font-weight:700;}
+  :root.theme-dark #view-finance .fn-doc .mg small.mk, :root.theme-dark #view-finance .fn-tot small.mk{font-size:12.5px; color:var(--ink-faint);}
+  :root.theme-dark #view-finance .fn-lines{font-size:14px;} :root.theme-dark #view-finance .fn-lines th{font-size:12px; color:var(--ink-faint);} :root.theme-dark #view-finance .fn-lines td{padding:8px 10px;}
+  :root.theme-dark #view-finance .fn-pays{font-size:13.5px;} :root.theme-dark #view-finance .fn-payrow{font-size:14px;} :root.theme-dark #view-finance .fn-payhow{font-size:13px; color:var(--ink-faint);}
+  :root.theme-dark #view-finance .fn-close{font-size:13.5px; color:var(--ink-dim);}
+  :root.theme-dark #view-finance .fn-chip{font-size:14px; padding:7px 14px;}
+  :root.theme-dark #view-finance :is(.adj-btn, .an-select, .fn-head select, .search-box input){font-size:14.5px;}
+  :root.theme-dark #view-finance .fn-totpaid{font-size:13px; color:var(--ink-dim);}
+  :root.theme-dark #view-finance .row-count{font-size:13.5px; color:var(--ink-dim);}
+  :root.theme-dark #view-finance .fn-hdr, :root.theme-dark #view-finance .fn-doc > summary, :root.theme-dark #view-finance .fn-tot{grid-template-columns:104px minmax(0,1.1fr) minmax(0,1.3fr) 112px 112px 120px 120px 116px; gap:12px; padding-left:18px; padding-right:18px;}
+  @media (max-width:860px){
+    :root.theme-dark #view-finance .fn-doc > summary, :root.theme-dark #view-finance .fn-tot{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+    :root.theme-dark #view-finance .fn-stat .v{font-size:28px;}
+  }
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
