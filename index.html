@@ -1223,7 +1223,8 @@
   .fn-stat{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px;}
   .fn-stat.main{border-color:var(--ok);}
   #stockValueCard:not(.open){display:none !important;} #stockValueCard .sv-total{display:none;}
-  button.fn-stat{font:inherit; text-align:left; cursor:pointer; color:inherit;} button.fn-stat:hover, button.fn-stat:focus-visible{border-color:var(--accent);}
+  button.fn-stat{font:inherit; text-align:left; cursor:pointer; color:inherit; display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; width:100%;}
+  .fn-stat .l, .fn-stat .v, .fn-stat .s{display:block;} button.fn-stat:hover, button.fn-stat:focus-visible{border-color:var(--accent);}
   button.fn-stat .s b{color:var(--accent); font-weight:600;}
   .fn-stat .l{color:var(--ink-dim); font-size:12px;} .fn-stat .v{font-size:24px; font-weight:700; color:var(--ink); margin-top:4px;} .fn-stat .s{color:var(--ink-faint); font-size:12px; margin-top:2px;}
   .fn-stat.main .v{color:var(--ok);}
