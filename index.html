@@ -1221,6 +1221,11 @@
   button.fn-stat .s b{color:var(--accent); font-weight:600;}
   .fn-stat .l{color:var(--ink-dim); font-size:12px;} .fn-stat .v{font-size:24px; font-weight:700; color:var(--ink); margin-top:4px;} .fn-stat .s{color:var(--ink-faint); font-size:12px; margin-top:2px;}
   .fn-stat.main .v{color:var(--ok);}
+  .fn-avgmk{font-size:13px; font-weight:500; color:var(--ink-dim); margin-left:10px;}
+  .fn-doc .mg small.mk, .fn-tot small.mk{display:block; font-size:11px; font-weight:400; color:var(--ink-faint);}
+  .fn-doc.low > summary{box-shadow:inset 3px 0 0 var(--wait);} .fn-doc.low .mg, .fn-doc.low .mg small.mk{color:var(--wait);}
+  .fn-doc.loss > summary{box-shadow:inset 3px 0 0 var(--danger);} .fn-doc.loss .mg small.mk{color:var(--danger);}
+  .fn-low{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; padding:8px 12px; border:1px solid var(--line); border-left:3px solid var(--wait); border-radius:8px; font-size:13px; color:var(--ink); background:var(--panel);}
   .fn-plan-row{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:13px; color:var(--ink);}
   .fn-plan-row b{font-size:15px;}
   .fn-plan-edit{background:none; border:0; padding:0; color:var(--accent); font:inherit; font-size:12px; cursor:pointer; text-decoration:underline; text-underline-offset:2px;}
@@ -5276,7 +5281,12 @@
   // ---------- Финансы: вал по каждой реализации за месяц (админ и руководитель) ----------
   // Продажи — отчёт 1С «Валовая прибыль» (без НДС), закупка — прайс кат. A или вписанная цена (с НДС).
   // Вал = (продажная с НДС − закупочная) / 1,16, где продажная с НДС = выручка 1С × 1,16.
-  let finView = null, finMonthPick = "";
+  let finView = null, finMonthPick = "", finLowOnly = false;
+  const FIN_LOW_MARKUP = 5;   // наценка ниже 5% — малодоходная сделка
+  // наценка = вал (без НДС) ÷ закупка без НДС; null, если закупки нет или не у всех строк есть цена
+  const finMarkup = (margin, cost) => cost > 0 ? margin * 1.16 / cost * 100 : null;
+  const finPct = x => (Math.round(x * 10) / 10).toLocaleString("ru-RU") + "%";
+  const finDocLevel = d => { if(d.missing) return ""; const m = finMarkup(d.margin, d.cost); return m == null ? "" : m < 0 ? "loss" : m < FIN_LOW_MARKUP ? "low" : ""; };
   const finMonthName = m => { const x = /^(\d{4})-(\d\d)$/.exec(m || ""); return x ? `${GAS_MONTHS[Number(x[2]) - 1]} ${x[1]}` : m; };
   const finMoney = n => n == null ? "—" : fmtNum(Math.round(n)) + " ₸";
   async function finOpen(){
@@ -5320,7 +5330,8 @@
          <div class="fn-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(pct, 100)}"><i style="width:${Math.max(0, Math.min(pct, 100))}%"></i></div>
          <div class="s">${t.margin >= plan ? `план выполнен, сверх плана ${finMoney(t.margin - plan)}` : `до плана ${finMoney(plan - t.margin)}`}${pace ? " · " + pace : ""}</div>`
       : `<div class="fn-plan-row"><span class="s">план на месяц не задан</span><button type="button" class="fn-plan-edit" data-planedit="">указать план</button></div>${pace ? `<div class="s">${pace}</div>` : ""}`;
-    return `<div class="fn-stat main" id="fnPlan"><div class="l">Вал за месяц (чистая прибыль)</div><div class="v">${finMoney(t.margin)}</div>${planLine}
+    const avgMk = finMarkup(t.margin, t.cost);
+    return `<div class="fn-stat main" id="fnPlan"><div class="l">Вал за месяц (чистая прибыль)</div><div class="v">${finMoney(t.margin)}${avgMk != null ? `<span class="fn-avgmk" title="Средняя наценка: вал ÷ закупка без НДС">наценка ${finPct(avgMk)}</span>` : ""}</div>${planLine}
       ${t.missingLines ? `<div class="s">без строк, где нет закупочной цены</div>` : ""}</div>`;
   }
   function finStockStat(){
@@ -5353,24 +5364,29 @@
     </div>`;
     const missing = v.missing.length ? `<div class="fn-miss"><div class="fn-miss-h">Нет закупочной цены — впишите, вал пересчитается</div>
       ${v.missing.map(m => `<div class="fn-miss-r"><b>${esc(m.code || "без кода")}</b><span>${esc(m.name)}</span>${priceInput(m.code || m.name, m.name)}</div>`).join("")}</div>` : "";
-    const rows = v.docs.map(d => `<details class="fn-doc${d.missing ? " miss" : ""}"><summary>
+    const lows = v.docs.filter(d => finDocLevel(d));
+    if(!lows.length) finLowOnly = false;
+    const rows = v.docs.filter(d => !finLowOnly || finDocLevel(d)).map(d => { const lv = finDocLevel(d), mk = d.missing ? null : finMarkup(d.margin, d.cost); return `<details class="fn-doc${d.missing ? " miss" : ""}${lv ? " " + lv : ""}"><summary>
         <span class="dt">${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}
-        <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}</span></summary>
+        <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}${mk != null ? `<small class="mk" title="Наценка: вал ÷ закупка без НДС">${finPct(mk)}</small>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
       ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
         <td class="fn-pc">${l.price == null ? priceInput(l.code || l.name, l.name, "", d.doc) : `${finMoney(l.price)}${l.deal ? ' <small class="fn-man deal" title="цена только для этой реализации">сделка</small>' : l.manual ? ' <small class="fn-man" title="цена вписана вручную">вручную</small>' : ""}<button type="button" class="fn-edit" title="Изменить закупочную цену" data-pedit="${esc(l.code || l.name)}" data-pname="${esc(l.name)}" data-pval="${l.price}" data-pdoc="${esc(d.doc)}"${l.deal ? " data-pdeal=\"1\"" : ""}>✎</button>`}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
-      </tbody></table></details>`).join("");
+      </tbody></table></details>`; }).join("");
     document.getElementById("finStats").innerHTML = stats;
-    host.innerHTML = missing + (v.docs.length ? `<div class="fn-list">
+    const lowBar = lows.length ? `<div class="fn-low"><span>${lows.length === 1 ? "1 сделка" : lows.length + (lows.length < 5 ? " сделки" : " сделок")} с наценкой ниже ${FIN_LOW_MARKUP}% или в минус — проверьте закупочные цены</span>
+      <button type="button" class="fn-plan-edit" data-lowtoggle>${finLowOnly ? "показать все" : "показать только их"}</button></div>` : "";
+    host.innerHTML = missing + lowBar + (v.docs.length ? `<div class="fn-list">
       <div class="fn-hdr"><span>Дата</span><span>Документ</span><span>Покупатель</span><span>Склад</span><span class="n">Продажа с НДС</span><span class="n">Закупка</span><span class="n">Вал</span></div>
       ${rows}
-      <div class="fn-tot"><span></span><span>Итого за ${esc(finMonthName(v.month))}</span><span></span><span></span><span class="n">${finMoney(t.sale)}</span><span class="n">${finMoney(t.cost)}</span><span class="n">${finMoney(t.margin)}</span></div>
+      <div class="fn-tot"><span></span><span>${finLowOnly ? "Показаны только сделки с низкой наценкой" : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span class="n">${finMoney(t.sale)}</span><span class="n">${finMoney(t.cost)}</span><span class="n">${finMoney(t.margin)}${finLowOnly ? "" : (() => { const m = finMarkup(t.margin, t.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
     </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
   document.getElementById("finReloadBtn").addEventListener("click", () => finLoad());
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
   document.getElementById("finHost").addEventListener("click", async e => {
+    if(e.target.closest("[data-lowtoggle]")){ finLowOnly = !finLowOnly; finRender(); return; }
     const ed = e.target.closest("[data-pedit]");
     if(ed){
       const td = ed.closest("td");
