@@ -1756,6 +1756,12 @@
   }
   :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .fn-chip):hover{transform:none;}
   :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .fn-chip){transition:background .2s, border-color .2s, box-shadow .2s, transform .12s;}
+
+  /* шапка без полосы: прозрачная, пока страница наверху; при прокрутке — мягкое размытие с растворяющимся краем */
+  :root.theme-dark body .topbar{background:transparent !important; border-bottom:0 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; transition:background .3s ease;}
+  :root.theme-dark.is-scrolled body .topbar{background:linear-gradient(180deg, rgba(8,10,14,0.72) 0%, rgba(8,10,14,0.55) 75%, rgba(8,10,14,0) 100%) !important;
+    backdrop-filter:blur(22px) saturate(150%) !important; -webkit-backdrop-filter:blur(22px) saturate(150%) !important;
+    -webkit-mask-image:linear-gradient(180deg, #000 82%, transparent); mask-image:linear-gradient(180deg, #000 82%, transparent);}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
@@ -6714,6 +6720,9 @@
     addEventListener("resize", () => close());
     addEventListener("scroll", e => { if(menu && !menu.contains(e.target)) close(); }, true);
   })();
+  // шапка: прозрачная наверху, с размытием при прокрутке
+  (function(){ let on = false; const f = () => { const v = scrollY > 8; if(v !== on){ on = v; document.documentElement.classList.toggle("is-scrolled", v); } };
+    addEventListener("scroll", f, {passive: true}); f(); })();
   (function initAuth(){
     try{
       const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
