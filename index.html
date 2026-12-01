@@ -10,6 +10,7 @@
 <script>
   // тема до отрисовки, чтобы не мигало: сохранённый выбор или настройка системы
   (function(){ try{ var t = localStorage.getItem("qmt_theme"); if(t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
+  (function(){ try{ var p = localStorage.getItem("qmt_palette"); if(p && /^[a-z]+$/.test(p) && p !== "aurora") document.documentElement.classList.add("pal-" + p); }catch(e){} })();
   // действующая тема (с учётом системной) — класс theme-dark на <html>, по нему включается стекло
   (function(){ var h = document.documentElement, mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
     function sync(){ var t = h.getAttribute("data-theme"); h.classList.toggle("theme-dark", t ? t === "dark" : !(mq && mq.matches)); }
@@ -1695,6 +1696,37 @@
 
   :root.theme-dark select:is([data-gzpoint], [data-gztype]){width:auto !important; min-width:180px; max-width:240px;}
   @media (max-width:760px){ :root.theme-dark .gz-sizes{gap:6px;} :root.theme-dark .gz-size{padding:8px 8px 8px 10px;} :root.theme-dark .gz-size .q{font-size:17px;} :root.theme-dark select:is([data-gzpoint], [data-gztype]){min-width:0; flex:1;} }
+
+  /* ===== палитры фона (выбирает каждый для себя: кнопка «Оформление») ===== */
+  :root.theme-dark:is(.pal-graphite, .pal-blueprint, .pal-spotlight, .pal-slate) body::after{display:none;}
+  :root.theme-dark:is(.pal-graphite, .pal-blueprint, .pal-spotlight, .pal-slate) body::before{inset:0; filter:none; animation:none;}
+  :root.theme-dark.pal-graphite body{background:radial-gradient(1200px 600px at 50% -10%, #1c2128, #0b0d10 60%) fixed;}
+  :root.theme-dark.pal-graphite body::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");}
+  :root.theme-dark.pal-blueprint body{background:linear-gradient(180deg,#0a1220,#070c16) fixed;}
+  :root.theme-dark.pal-blueprint body::before{background:
+     linear-gradient(rgba(120,160,220,0.06) 1px, transparent 1px) 0 0/40px 40px, linear-gradient(90deg, rgba(120,160,220,0.06) 1px, transparent 1px) 0 0/40px 40px,
+     radial-gradient(900px 500px at 50% -5%, rgba(60,120,200,0.25), transparent 70%);}
+  :root.theme-dark.pal-spotlight body{background:#0c0d10;}
+  :root.theme-dark.pal-spotlight body::before{background:radial-gradient(1000px 520px at 50% -12%, rgba(255,255,255,0.13), transparent 70%), radial-gradient(800px 600px at 100% 100%, rgba(255,255,255,0.04), transparent 70%);}
+  :root.theme-dark.pal-slate{--accent:#3fb6a8; --accent-hover:#62d0c3; --accent-dim:#12332f; --shine:#9ff0e4;}
+  :root.theme-dark.pal-slate body{background:linear-gradient(160deg,#0b1716 0%,#0a1114 55%,#080b0f 100%) fixed;}
+  :root.theme-dark.pal-slate body::before{inset:-10%; filter:blur(60px); background:radial-gradient(40% 40% at 15% 10%, rgba(40,140,120,0.28), transparent 70%), radial-gradient(40% 40% at 90% 90%, rgba(30,90,110,0.22), transparent 70%);}
+  /* окно «Оформление» */
+  .look-pop{position:fixed; z-index:9998; width:380px; max-width:calc(100vw - 16px); padding:18px 20px; border-radius:20px;
+    background:linear-gradient(160deg, rgb(38,47,62), rgb(20,26,36)); border:1px solid rgba(255,255,255,0.16); color:#eef3f7;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.25), 0 24px 60px -16px rgba(0,0,0,0.8); animation:gselIn .18s cubic-bezier(.2,.9,.25,1.1) both;}
+  :root:not(.theme-dark) .look-pop{background:#fff; color:#151a1f; border-color:#dde2e7; box-shadow:0 20px 50px -16px rgba(0,0,0,0.25);}
+  .look-h{font-size:12.5px; color:var(--ink-dim); margin:0 0 8px;}
+  .look-seg{display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border-radius:999px; background:rgba(127,127,127,0.12); margin-bottom:16px;}
+  .look-seg button{font:500 14px var(--sans); color:inherit; background:none; border:0; border-radius:999px; padding:8px 10px; cursor:pointer;}
+  .look-seg button.on{background:rgba(255,255,255,0.18); box-shadow:inset 0 1px 0 rgba(255,255,255,0.3);}
+  :root:not(.theme-dark) .look-seg button.on{background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.15);}
+  .look-pals{display:grid; grid-template-columns:repeat(5,1fr); gap:8px;}
+  .look-pal{display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:0; color:inherit; font:12px var(--sans); cursor:pointer; padding:0;}
+  .look-pal i{display:block; width:48px; height:48px; border-radius:14px; border:2px solid rgba(255,255,255,0.15); box-shadow:inset 0 1px 0 rgba(255,255,255,0.2);}
+  .look-pal.on i{border-color:var(--accent); box-shadow:0 0 0 3px rgba(74,158,218,0.25);}
+  .look-pal[disabled]{opacity:.4; cursor:default;}
+  .look-note{font-size:12px; color:var(--ink-faint); margin-top:12px;}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
@@ -1766,7 +1798,7 @@
         <span id="syncText">Обновляется…</span>
       </div>
       <button class="refresh-btn" id="tgBtn" title="Уведомления в Telegram и в браузере">🔔 Уведомления</button>
-      <button class="refresh-btn" id="themeBtn" title="Светлая / тёмная тема">☀️</button>
+      <button class="refresh-btn" id="themeBtn" title="Оформление: тема и фон" aria-haspopup="dialog">🎨</button>
       <button class="refresh-btn" id="refreshBtn">↻ Обновить</button>
       <button class="refresh-btn mobile-logout" id="logoutBtnM" title="Выйти" style="display:none">Выйти</button>
     </div>
@@ -4897,17 +4929,58 @@
   const currentTheme = () => document.documentElement.getAttribute("data-theme") || (sysLight && sysLight.matches ? "light" : "dark");
   function paintThemeBtn(){
     const t = currentTheme();
-    themeBtn.textContent = t === "light" ? "🌙" : "☀️";
-    themeBtn.title = t === "light" ? "Включить тёмную тему" : "Включить светлую тему";
+    themeBtn.textContent = "🎨";
+    themeBtn.title = "Оформление: тема и фон";
   }
-  themeBtn.addEventListener("click", () => {
-    const next = currentTheme() === "light" ? "dark" : "light";
+  function setTheme(next){
     document.documentElement.classList.add("theme-anim");
     document.documentElement.setAttribute("data-theme", next);
     try{ localStorage.setItem("qmt_theme", next); }catch(e){ /* ignore */ }
     paintThemeBtn();
     setTimeout(() => document.documentElement.classList.remove("theme-anim"), 350);
-  });
+  }
+  // «Оформление»: тема и палитра фона — у каждого своя, хранится в этом браузере
+  const PALETTES = [
+    ["aurora", "Полночь", "radial-gradient(60% 60% at 25% 25%, #2e6eaa, transparent 70%), radial-gradient(60% 60% at 80% 80%, #1e787e, transparent 70%), #0b1018"],
+    ["graphite", "Графит", "radial-gradient(80% 60% at 50% 0%, #2a3038, #0b0d10)"],
+    ["blueprint", "Чертёж", "linear-gradient(rgba(140,180,240,.25) 1px, transparent 1px) 0 0/8px 8px, linear-gradient(90deg, rgba(140,180,240,.25) 1px, transparent 1px) 0 0/8px 8px, #0a1424"],
+    ["spotlight", "Прожектор", "radial-gradient(80% 60% at 50% 0%, #3a3c42, #0c0d10)"],
+    ["slate", "Сланец", "radial-gradient(60% 60% at 25% 20%, #1f7a6c, transparent 70%), linear-gradient(160deg, #0b1716, #080b0f)"]
+  ];
+  const curPalette = () => { try{ return localStorage.getItem("qmt_palette") || "aurora"; }catch(e){ return "aurora"; } };
+  function setPalette(k){
+    const h = document.documentElement;
+    PALETTES.forEach(([p]) => h.classList.remove("pal-" + p));
+    if(k !== "aurora") h.classList.add("pal-" + k);
+    try{ localStorage.setItem("qmt_palette", k); }catch(e){ /* ignore */ }
+  }
+  let lookPop = null;
+  function closeLook(){ if(lookPop){ lookPop.remove(); lookPop = null; } }
+  function openLook(){
+    closeLook();
+    const dark = currentTheme() !== "light", pal = curPalette();
+    lookPop = document.createElement("div"); lookPop.className = "look-pop"; lookPop.setAttribute("role", "dialog"); lookPop.setAttribute("aria-label", "Оформление");
+    lookPop.innerHTML = `<div class="look-h">Тема</div>
+      <div class="look-seg"><button type="button" data-look-theme="dark" class="${dark ? "on" : ""}">Тёмная</button><button type="button" data-look-theme="light" class="${dark ? "" : "on"}">Светлая</button></div>
+      <div class="look-h">Фон</div>
+      <div class="look-pals">${PALETTES.map(([k, name, bg]) => `<button type="button" class="look-pal${k === pal ? " on" : ""}" data-look-pal="${k}"${dark ? "" : " disabled"}><i style="background:${bg}"></i>${name}</button>`).join("")}</div>
+      ${dark ? "" : `<div class="look-note">Фон со стеклом — в тёмной теме</div>`}`;
+    document.body.appendChild(lookPop);
+    const r = themeBtn.getBoundingClientRect();
+    if(r.width){
+      lookPop.style.top = (r.bottom + 8) + "px";
+      lookPop.style.left = Math.max(8, Math.min(r.right - lookPop.offsetWidth, innerWidth - lookPop.offsetWidth - 8)) + "px";
+    }else{ lookPop.style.top = "50%"; lookPop.style.left = "50%"; lookPop.style.transform = "translate(-50%,-50%)"; }
+    lookPop.addEventListener("click", e => {
+      const t = e.target.closest("[data-look-theme]"), p = e.target.closest("[data-look-pal]");
+      if(t){ setTheme(t.dataset.lookTheme); openLook(); }
+      else if(p && !p.disabled){ setPalette(p.dataset.lookPal); openLook(); }
+    });
+  }
+  themeBtn.addEventListener("click", e => { e.stopPropagation(); lookPop ? closeLook() : openLook(); });
+  document.addEventListener("mousedown", e => { if(lookPop && !lookPop.contains(e.target) && e.target !== themeBtn) closeLook(); });
+  document.addEventListener("keydown", e => { if(e.key === "Escape") closeLook(); });
+  addEventListener("resize", closeLook);
   if(sysLight && sysLight.addEventListener) sysLight.addEventListener("change", paintThemeBtn);
   paintThemeBtn();
 
