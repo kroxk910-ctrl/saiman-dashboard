@@ -2949,12 +2949,13 @@
 
   // ---------- Отмечено по 1С автоматически (последние 7 дней) ----------
   function isAutoReal(r){ return r.realizedBy === "1С (ведомость)" && !!r.realizedAt; }
+  let autoRealOpen = false;
   function renderAutoReal(){
     const host = document.getElementById("autoRealHost");
     const list = isWarehouse() ? requests.filter(r => isAutoReal(r) && r.status !== ST_CANCELLED &&
       daysBetween(dateKey(r.realizedAt), todayKey()) <= 7).sort((a, b) => b.id - a.id) : [];
     if(!list.length){ host.innerHTML = ""; return; }
-    const open = (() => { try { return localStorage.getItem("qmt_autoreal_open") === "1"; } catch(e){ return false; } })();
+    const open = autoRealOpen;   // по умолчанию свёрнуто; раскрытие держим только до перезагрузки страницы
     host.innerHTML = `<details class="autoreal"${open ? " open" : ""}><summary>🤖 Отмечено по 1С автоматически за 7 дней: ${list.length}
         <div class="sub">Дашборд сам нашёл эти реализации в ведомости 1С и отметил «реализация проведена». Если пара неверная — снимите отметку.</div></summary>` +
       list.map(r => {
@@ -2967,7 +2968,7 @@
             <button type="button" class="adj-btn" data-unauto="${r.id}">Неверно — снять</button>
           </div></div>`;
       }).join("") + `</details>`;
-    host.querySelector("details").addEventListener("toggle", e => { try { localStorage.setItem("qmt_autoreal_open", e.target.open ? "1" : "0"); } catch(err){} });
+    host.querySelector("details").addEventListener("toggle", e => { autoRealOpen = e.target.open; });
     host.querySelectorAll("[data-unauto]").forEach(b => b.addEventListener("click", async () => {
       const id = Number(b.dataset.unauto);
       if(!confirm(`Снять отметку «реализация проведена» с заявки №${id}?\nЗаявка вернётся в «Без реализации», а документ 1С — в «Отгружено по 1С без заявки».`)) return;
