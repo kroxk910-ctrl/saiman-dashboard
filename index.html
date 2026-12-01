@@ -3565,23 +3565,15 @@
       : m.no1c ? `<span class="gz-tag a">сверено с 1С №${esc(m.no1c)}</span>` : `<span class="gz-tag w">в 1С не найдено</span>`;
     const pOpts = sel => P.map(p => `<option value="${p.key}"${p.key === sel ? " selected" : ""}>${esc(p.name)}</option>`).join("");
     const movesHtml = `<section class="gz-card gz-moves">
-      <div class="gz-moves-head"><h3>Перемещения</h3><span class="gz-hint">за месяц</span></div>
+      <div class="gz-moves-head"><h3>Перемещения</h3><span class="gz-hint">за месяц, из 1С</span></div>
       ${Object.keys(routes).length ? `<div class="gz-routes">${Object.keys(routes).map(k => `<div class="gz-route"><div class="r">${esc(routeName(k))}</div><div class="q">${fmtNum(routes[k])} шт</div></div>`).join("")}</div>` : ""}
-      ${v.canEdit ? `<form class="gz-mform" id="gzMoveForm" autocomplete="off">
-        <label>Дата<input class="gz-f" type="date" name="date" value="${gasTodayIso()}" required></label>
-        <label>Откуда<select class="gz-f" name="from">${pOpts("main")}</select></label>
-        <label>Куда<select class="gz-f" name="to">${pOpts("shm")}</select></label>
-        <label class="wide">Количество по размерам<div class="gz-qty">${S.map((s, i) => `<label>${s}<input class="gz-f" type="number" min="0" step="1" inputmode="numeric" name="q_${v.codes[i]}"></label>`).join("")}</div></label>
-        <label>Комментарий<input class="gz-f" name="comment" maxlength="200" placeholder="№ акта и т. п."></label>
-        <button type="submit" class="gz-btn">Записать</button>
-      </form>` : ""}
       ${mv.length ? `<div class="gz-scroll"><table class="gz-tab"><thead><tr><th>Дата</th><th class="l">Откуда → куда</th><th class="l">Что</th><th class="hide-m">Всего</th><th class="l hide-m">Внёс</th><th class="l">Статус</th><th></th></tr></thead>
         <tbody>${mv.map(m => `<tr><td>${esc(m.date.slice(0,5))}</td>
           <td class="l">${esc(m.from ? pName(m.from) : (m.fromWh || "?"))}<span class="gz-arrow">→</span>${esc(m.to ? pName(m.to) : (m.toWh || "?"))}</td>
           <td class="l">${esc(m.itemsText)}${m.comment ? `<div class="gz-nodata">${esc(m.comment)}</div>` : ""}</td><td class="hide-m">${fmtNum(gasSum(m.list))}</td>
           <td class="l hide-m">${esc(m.who)}</td><td class="l">${status(m)}</td>
           <td>${canDelMove(m) ? `<button type="button" class="gz-del" data-gzmovedel="${esc(m.id)}" title="Удалить (внесли по ошибке)">×</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
-        : `<div class="gz-empty">Перемещений за месяц пока нет.</div>`}
+        : `<div class="gz-empty">Перемещений за месяц пока нет — они подтягиваются из 1С.</div>`}
     </section>`;
 
     // 5) все продажи за месяц
