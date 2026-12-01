@@ -776,6 +776,7 @@
   .sv-price{font:inherit; color:inherit; background:none; border:0; border-bottom:1px dashed var(--ink-faint); padding:0 1px; cursor:pointer;} .sv-price:hover{color:var(--accent);}
   .sv-price.manual{color:var(--accent); font-weight:600;} .sv-price.empty{color:var(--accent); border-bottom-style:solid;} .sv-man{font-size:11px;}
   .sv-edit{display:inline-flex; gap:4px; align-items:center;} .sv-inp{width:110px; text-align:right; font:inherit; padding:3px 6px; border:1px solid var(--accent); border-radius:6px; background:var(--panel); color:var(--ink);} .sv-inp.bad{border-color:var(--danger);}
+  .sv-hide{font:inherit; font-size:12px; border:1px solid var(--line); background:none; color:var(--ink-dim); border-radius:6px; padding:2px 8px; cursor:pointer;} .sv-hide:hover, .sv-hide:focus-visible{color:var(--ink); border-color:var(--ink-faint);} .sv-hide:disabled{opacity:.5; cursor:default;}
   .sv-ok, .sv-no{font:inherit; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:6px; padding:2px 7px; cursor:pointer;} .sv-ok{color:var(--ok);}
   .fin-orders{margin-top:6px;} .fin-ord{border-bottom:1px solid var(--line-soft);} .fin-ord > summary{cursor:pointer; display:grid; grid-template-columns:90px minmax(0,1fr) 130px 160px; gap:8px; padding:7px 4px; align-items:baseline; list-style:none;}
   .fin-ord > summary::-webkit-details-marker{display:none;} .fin-ord > summary .num{text-align:right; white-space:nowrap;} .fin-ord-cl small, .fin-ord small{display:block; color:var(--ink-faint); font-size:12px;} .fin-ord .num small{display:inline;}
@@ -1647,6 +1648,7 @@
       <div class="sv-status" id="svStatus"></div>
       <details class="sv-details" id="svMissBox" open hidden><summary id="svMissSum">Без закупочной цены</summary><div class="table-wrap" id="svMiss"></div></details>
       <details class="sv-details" id="svItemsBox" hidden><summary id="svItemsSum">По позициям</summary><div class="table-wrap" id="svTable"></div></details>
+      <details class="sv-details" id="svHidBox" hidden><summary id="svHidSum">Скрытые</summary><div class="table-wrap" id="svHid"></div></details>
     </div>
     <div id="finHost"><div class="state-box"><div class="spinner"></div><div class="big">Считаем вал…</div></div></div>
   </section>
@@ -5197,8 +5199,13 @@
       document.getElementById("svTable").innerHTML = `<table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Кол-во</th><th class="num">Цена</th><th class="num">Сумма</th></tr></thead><tbody>` +
         r.items.map(i => `<tr><td class="code">${esc(i.code)}</td><td class="name">${esc(i.name)}</td><td class="num">${fmtNum(i.qty)}</td><td class="num">${svPriceCell(i)}</td><td class="num"><b>${svMoney(i.sum)}</b></td></tr>`).join("") + `</tbody></table>`;
       document.getElementById("svMissSum").textContent = `Без закупочной цены — не учтены (${r.missing.length})`;
-      document.getElementById("svMiss").innerHTML = `<table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Кол-во</th><th class="num">Цена</th></tr></thead><tbody>` +
-        r.missing.map(i => `<tr><td class="code">${esc(i.code)}</td><td class="name">${esc(i.name)}</td><td class="num">${fmtNum(i.qty)}</td><td class="num">${svPriceCell(i)}</td></tr>`).join("") + `</tbody></table>`;
+      document.getElementById("svMiss").innerHTML = `<table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Кол-во</th><th class="num">Цена</th><th></th></tr></thead><tbody>` +
+        r.missing.map(i => `<tr><td class="code">${esc(i.code)}</td><td class="name">${esc(i.name)}</td><td class="num">${fmtNum(i.qty)}</td><td class="num">${svPriceCell(i)}</td><td class="num"><button type="button" class="sv-hide" data-svhide="${esc(i.code)}" data-name="${esc(i.name || "")}" title="Убрать из этого списка — позиция не нужна в стоимости склада">Скрыть</button></td></tr>`).join("") + `</tbody></table>`;
+      const hid = r.hidden || [], hb = document.getElementById("svHidBox");
+      hb.hidden = !hid.length;
+      document.getElementById("svHidSum").textContent = `Скрытые — не нужны в стоимости склада (${hid.length})`;
+      document.getElementById("svHid").innerHTML = `<table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Кол-во</th><th></th></tr></thead><tbody>` +
+        hid.map(i => `<tr><td class="code">${esc(i.code)}</td><td class="name">${esc(i.name)}</td><td class="num">${fmtNum(i.qty)}</td><td class="num"><button type="button" class="sv-hide" data-svunhide="${esc(i.code)}" data-name="${esc(i.name || "")}">Вернуть</button></td></tr>`).join("") + `</tbody></table>`;
     }catch(err){ svStatus("Не получилось посчитать: " + err.message, "bad"); }
     finally{ svBusy = false; finStockRefresh(); }
   }
@@ -5228,7 +5235,18 @@
     cell.querySelector(".sv-ok").addEventListener("click", save);
     cell.querySelector(".sv-no").addEventListener("click", cancel);
   }
-  document.getElementById("stockValueCard").addEventListener("click", e => { const b = e.target.closest(".sv-price"); if(b && !svBusy) svEditPrice(b); });
+  document.getElementById("stockValueCard").addEventListener("click", async e => {
+    const b = e.target.closest(".sv-price"); if(b && !svBusy){ svEditPrice(b); return; }
+    const h = e.target.closest("[data-svhide],[data-svunhide]");
+    if(!h || svBusy) return;
+    const unhide = !!h.dataset.svunhide, code = h.dataset.svhide || h.dataset.svunhide;
+    h.disabled = true;
+    try{
+      await api("svHide", {code, name: h.dataset.name, unhide});
+      svStatus(unhide ? `${code}: вернул в список ✓` : `${code}: скрыт ✓ — он внизу, в «Скрытых»`, "ok");
+    }catch(err){ h.disabled = false; svStatus("Не получилось: " + err.message, "bad"); return; }
+    await loadStockValue(true);
+  });
   
   document.getElementById("svRefresh").addEventListener("click", () => loadStockValue(true));
   document.getElementById("svUploadBtn").addEventListener("click", () => document.getElementById("svUploadFile").click());
