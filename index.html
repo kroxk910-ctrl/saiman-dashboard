@@ -1395,78 +1395,127 @@
     .gz-tab .hide-m{display:none;}
   }
 
-  /* ===== Liquid Glass (тёмная тема) — пока только раздел «Финансы»; после «ок» раскатим на все разделы ===== */
+  /* ===== Liquid Glass (тёмная тема) — пока только раздел «Финансы»; после «ок» раскатим на все разделы =====
+     Стекло видно только поверх цветного: живой «аврора»-фон, сильное размытие с насыщением, светлая кромка,
+     блик сверху и линза (преломление) на кнопках в Chrome. */
   :root.theme-dark body:has(#view-finance.active){
-    --glass: rgba(255,255,255,0.055);
-    --glass-2: rgba(255,255,255,0.085);
-    --glass-edge: rgba(255,255,255,0.11);
-    --glass-hi: rgba(255,255,255,0.16);
-    --glass-blur: blur(22px) saturate(170%);
-    --line-soft: rgba(255,255,255,0.06);
-    --panel-2: rgba(255,255,255,0.06);
-    --ink-faint: #7f8992;
-    --ink-dim: #a9b2b9;
+    --glass: rgba(255,255,255,0.07);
+    --glass-2: rgba(255,255,255,0.12);
+    --glass-edge: rgba(255,255,255,0.22);
+    --glass-hi: rgba(255,255,255,0.35);
+    --glass-blur: blur(30px) saturate(200%) brightness(1.08);
+    --line-soft: rgba(255,255,255,0.08);
+    --line: rgba(255,255,255,0.14);
+    --panel-2: rgba(255,255,255,0.08);
+    --ink-faint: #8b95a0;
+    --ink-dim: #b9c2ca;
+    background:#05070c;
+  }
+  /* аврора: крупные цветные пятна, медленно плывут */
+  :root.theme-dark body:has(#view-finance.active)::before, :root.theme-dark body:has(#view-finance.active)::after{
+    content:""; position:fixed; inset:-20%; z-index:-1; pointer-events:none;
     background:
-      radial-gradient(900px 600px at 8% -10%, rgba(56,132,196,0.28), transparent 60%),
-      radial-gradient(800px 560px at 100% 10%, rgba(120,92,210,0.20), transparent 60%),
-      radial-gradient(700px 520px at 60% 110%, rgba(64,170,140,0.16), transparent 60%),
-      #080b10;
-    background-attachment:fixed;
+      radial-gradient(38% 42% at 18% 22%, rgba(0,153,255,0.55), transparent 70%),
+      radial-gradient(34% 40% at 82% 18%, rgba(170,80,255,0.45), transparent 70%),
+      radial-gradient(40% 44% at 70% 80%, rgba(0,210,160,0.38), transparent 70%),
+      radial-gradient(30% 34% at 20% 85%, rgba(255,120,60,0.30), transparent 70%);
+    filter:blur(40px);
+    animation:glassDrift 38s ease-in-out infinite alternate;
   }
-  :root.theme-dark body:has(#view-finance.active) .topbar{
-    background:rgba(10,13,18,0.55); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
-    border-bottom-color:var(--glass-edge);
+  :root.theme-dark body:has(#view-finance.active)::after{
+    background:
+      radial-gradient(26% 30% at 55% 40%, rgba(80,120,255,0.35), transparent 70%),
+      radial-gradient(22% 26% at 35% 60%, rgba(255,60,160,0.22), transparent 70%);
+    animation-duration:52s; animation-direction:alternate-reverse;
   }
-  :root.theme-dark body:has(#view-finance.active) .tabs{border-bottom-color:var(--glass-edge);}
+  @keyframes glassDrift{
+    0%{transform:translate3d(0,0,0) rotate(0deg) scale(1);}
+    50%{transform:translate3d(4%,-3%,0) rotate(8deg) scale(1.06);}
+    100%{transform:translate3d(-3%,4%,0) rotate(-6deg) scale(1.02);}
+  }
+  /* шапка и вкладки — парящая стеклянная капсула */
+  :root.theme-dark body:has(#view-finance.active) .topbar{background:rgba(8,10,16,0.35); border-bottom:1px solid rgba(255,255,255,0.10);
+    backdrop-filter:blur(28px) saturate(190%); -webkit-backdrop-filter:blur(28px) saturate(190%);}
+  :root.theme-dark body:has(#view-finance.active) .tabs{border-bottom:0; margin:10px auto 4px; width:fit-content; max-width:calc(100% - 32px); padding:5px; gap:2px; border-radius:999px;
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(0,0,0,0.25), 0 10px 30px -10px rgba(0,0,0,0.6);
+    backdrop-filter:blur(24px) saturate(200%); -webkit-backdrop-filter:blur(24px) saturate(200%);}
+  :root.theme-dark body:has(#view-finance.active) .tab-ink{display:none;}
+  :root.theme-dark body:has(#view-finance.active) .tab-btn{margin:0; padding:8px 16px; border:0; border-radius:999px; color:rgba(235,240,245,0.70); transition:background .25s, color .2s, box-shadow .25s;}
+  :root.theme-dark body:has(#view-finance.active) .tab-btn:hover:not(.active){color:#fff; background:rgba(255,255,255,0.06);}
+  :root.theme-dark body:has(#view-finance.active) .tab-btn.active{color:#fff; background:linear-gradient(180deg, rgba(255,255,255,0.26), rgba(255,255,255,0.10));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(0,0,0,0.2), 0 4px 14px -4px rgba(0,0,0,0.5);}
+  /* панели */
   :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock, .fn-payform, .fn-miss){
-    background:linear-gradient(180deg, var(--glass-2), var(--glass));
-    border:1px solid var(--glass-edge);
-    border-radius:18px;
-    box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(0,0,0,0.25), 0 12px 32px -12px rgba(0,0,0,0.6);
+    position:relative; isolation:isolate;
+    background:linear-gradient(155deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.08) 100%);
+    border:1px solid rgba(255,255,255,0.20);
+    border-radius:24px;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.45),
+      inset 1px 0 0 rgba(255,255,255,0.10),
+      inset 0 -1px 0 rgba(0,0,0,0.30),
+      inset 0 0 30px rgba(255,255,255,0.04),
+      0 20px 50px -20px rgba(0,0,0,0.75);
     backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
   }
-  :root.theme-dark #view-finance .fn-miss{border-color:rgba(217,154,61,0.45);}
-  :root.theme-dark #view-finance .fn-stat.main{border-color:rgba(95,184,140,0.45); box-shadow:inset 0 1px 0 var(--glass-hi), 0 0 0 1px rgba(95,184,140,0.08), 0 16px 40px -14px rgba(46,140,96,0.45);}
-  :root.theme-dark #view-finance .fn-stat{padding:16px 18px;}
-  :root.theme-dark #view-finance button.fn-stat{transition:transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s, box-shadow .25s;}
-  :root.theme-dark #view-finance button.fn-stat:hover{transform:translateY(-2px); border-color:rgba(74,158,218,0.5);}
-  :root.theme-dark #view-finance .fn-hdr{background:rgba(255,255,255,0.03); border-bottom-color:var(--glass-edge);}
-  :root.theme-dark #view-finance .fn-tot{background:rgba(255,255,255,0.05); border-top:1px solid var(--glass-edge);}
-  :root.theme-dark #view-finance .fn-doc > summary{transition:background .18s ease;}
-  :root.theme-dark #view-finance .fn-doc > summary:hover{background:rgba(255,255,255,0.045);}
-  :root.theme-dark #view-finance .fn-doc[open]{background:rgba(255,255,255,0.03);}
-  :root.theme-dark #view-finance .fn-doc[open] > summary{background:rgba(74,158,218,0.10);}
-  /* кнопки, поля, чипы — «капли» стекла */
-  :root.theme-dark #view-finance :is(.adj-btn, .an-select, .fn-head select, .search-box input, .fn-in, .fn-payform input){
-    background:rgba(255,255,255,0.06); border:1px solid var(--glass-edge); border-radius:12px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);
-    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-    transition:background .2s, border-color .2s, transform .2s cubic-bezier(.2,.8,.2,1);
+  /* блик: светлая дуга по верхнему краю */
+  :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock)::before{
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
+    background:radial-gradient(120% 60% at 20% -10%, rgba(255,255,255,0.22), transparent 55%),
+               radial-gradient(80% 40% at 100% 0%, rgba(255,255,255,0.08), transparent 60%);
   }
-  :root.theme-dark #view-finance .adj-btn{padding:6px 12px;}
-  :root.theme-dark #view-finance .adj-btn:hover{background:rgba(255,255,255,0.11); transform:translateY(-1px);}
-  :root.theme-dark #view-finance .adj-btn:active{transform:scale(.97);}
-  :root.theme-dark #view-finance .adj-btn.primary{background:linear-gradient(180deg, rgba(107,179,232,0.95), rgba(58,140,204,0.95)); border-color:rgba(255,255,255,0.25); color:#fff;}
-  :root.theme-dark #view-finance .fn-chip{background:rgba(255,255,255,0.06); border-color:var(--glass-edge); box-shadow:inset 0 1px 0 rgba(255,255,255,0.10); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); transition:background .2s, border-color .2s, transform .2s cubic-bezier(.2,.8,.2,1);}
-  :root.theme-dark #view-finance .fn-chip:hover{transform:translateY(-1px); background:rgba(255,255,255,0.10);}
-  :root.theme-dark #view-finance .fn-chip.on{background:rgba(255,255,255,0.14);}
-  :root.theme-dark #view-finance .fn-bar{background:rgba(255,255,255,0.08); height:7px;}
-  :root.theme-dark #view-finance .fn-bar i{background:linear-gradient(90deg, #3fa37a, #7fe0b0); box-shadow:0 0 12px rgba(95,184,140,0.6);}
+  :root.theme-dark #view-finance .fn-list{overflow:hidden;}
+  :root.theme-dark #view-finance .fn-stat{padding:18px 20px;}
+  :root.theme-dark #view-finance .fn-stat .v{text-shadow:0 1px 12px rgba(0,0,0,0.35);}
+  :root.theme-dark #view-finance .fn-stat.main{border-color:rgba(120,230,170,0.45);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(0,0,0,0.3), 0 0 40px -8px rgba(60,200,130,0.35), 0 20px 50px -20px rgba(0,0,0,0.75);}
+  :root.theme-dark #view-finance .fn-miss{border-color:rgba(255,190,90,0.5);}
+  :root.theme-dark #view-finance button.fn-stat{transition:transform .35s cubic-bezier(.2,.9,.25,1.2), box-shadow .3s, border-color .2s;}
+  :root.theme-dark #view-finance button.fn-stat:hover{transform:translateY(-3px) scale(1.01); border-color:rgba(140,200,255,0.55);}
+  :root.theme-dark #view-finance .fn-hdr{background:rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.12);}
+  :root.theme-dark #view-finance .fn-tot{background:rgba(255,255,255,0.07); border-top:1px solid rgba(255,255,255,0.14);}
+  :root.theme-dark #view-finance .fn-doc > summary{transition:background .2s ease; border-bottom-color:rgba(255,255,255,0.07);}
+  :root.theme-dark #view-finance .fn-doc > summary:hover{background:rgba(255,255,255,0.06);}
+  :root.theme-dark #view-finance .fn-doc[open]{background:rgba(0,0,0,0.18);}
+  :root.theme-dark #view-finance .fn-doc[open] > summary{background:linear-gradient(90deg, rgba(80,160,255,0.22), rgba(80,160,255,0.04));}
+  :root.theme-dark #view-finance .fn-lines th{background:transparent;}
+  /* кнопки, поля, чипы — стеклянные капли */
+  :root.theme-dark #view-finance :is(.adj-btn, .an-select, .fn-head select, .search-box input, .fn-in, .fn-payform input, .fn-chip){
+    background:linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.06));
+    border:1px solid rgba(255,255,255,0.22); border-radius:999px; color:#eef3f7;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(0,0,0,0.25), 0 6px 16px -8px rgba(0,0,0,0.6);
+    backdrop-filter:blur(16px) saturate(200%); -webkit-backdrop-filter:blur(16px) saturate(200%);
+    transition:background .25s, border-color .2s, transform .35s cubic-bezier(.2,.9,.25,1.3), box-shadow .25s;
+  }
+  :root.theme-dark #view-finance :is(.an-select, .search-box input, .fn-in, .fn-payform input){border-radius:14px;}
+  :root.theme-dark #view-finance .adj-btn{padding:7px 14px;}
+  :root.theme-dark #view-finance :is(.adj-btn, .fn-chip):hover{background:linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.10)); transform:translateY(-1px) scale(1.03);}
+  :root.theme-dark #view-finance :is(.adj-btn, .fn-chip):active{transform:scale(.95); transition-duration:.1s;}
+  :root.theme-dark #view-finance .adj-btn.primary{background:linear-gradient(180deg, rgba(120,190,255,0.95), rgba(40,120,220,0.95)); border-color:rgba(255,255,255,0.4); color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.6), 0 8px 22px -8px rgba(40,130,240,0.8);}
+  :root.theme-dark #view-finance .fn-chip.on{background:linear-gradient(180deg, rgba(255,255,255,0.32), rgba(255,255,255,0.14)); color:#fff;}
+  @supports (backdrop-filter:url(#x)){   /* Chrome: лёгкая линза — фон под каплей преломляется */
+    :root.theme-dark #view-finance :is(.adj-btn, .fn-chip){backdrop-filter:url(#glassLens) blur(10px) saturate(210%);}
+  }
+  :root.theme-dark #view-finance .fn-bar{background:rgba(255,255,255,0.10); height:8px; box-shadow:inset 0 1px 2px rgba(0,0,0,0.4);}
+  :root.theme-dark #view-finance .fn-bar i{background:linear-gradient(90deg, #2fbf86, #9ff5cf); box-shadow:0 0 16px rgba(80,230,160,0.7);}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
-  @keyframes fnRise{from{opacity:0; transform:translateY(10px) scale(.985);} to{opacity:1; transform:none;}}
-  @keyframes fnOpen{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
+  @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
+  @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
   @keyframes fnFill{from{width:0;}}
-  #view-finance.fn-enter .fn-stat{animation:fnRise .5s cubic-bezier(.2,.8,.2,1) both;}
-  #view-finance.fn-enter .fn-stat:nth-child(2){animation-delay:.06s;} #view-finance.fn-enter .fn-stat:nth-child(3){animation-delay:.12s;}
-  #view-finance.fn-enter .fn-list, #view-finance.fn-enter .fn-chips{animation:fnRise .5s .16s cubic-bezier(.2,.8,.2,1) both;}
-  #view-finance .fn-doc[open] > :not(summary){animation:fnOpen .24s cubic-bezier(.2,.8,.2,1) both;}
-  #view-finance .fn-bar i{animation:fnFill .9s .2s cubic-bezier(.2,.8,.2,1) both;}
-  #view-finance #stockValueCard.open{animation:fnOpen .25s cubic-bezier(.2,.8,.2,1) both;}
+  #view-finance.fn-enter .fn-stat{animation:fnRise .6s cubic-bezier(.2,.9,.25,1.1) both;}
+  #view-finance.fn-enter .fn-stat:nth-child(2){animation-delay:.07s;} #view-finance.fn-enter .fn-stat:nth-child(3){animation-delay:.14s;}
+  #view-finance.fn-enter .fn-list, #view-finance.fn-enter .fn-chips{animation:fnRise .6s .2s cubic-bezier(.2,.9,.25,1.1) both;}
+  #view-finance .fn-doc[open] > :not(summary){animation:fnOpen .3s cubic-bezier(.2,.9,.25,1.1) both;}
+  #view-finance .fn-bar i{animation:fnFill 1s .25s cubic-bezier(.2,.9,.25,1) both;}
+  #view-finance #stockValueCard.open{animation:fnOpen .3s cubic-bezier(.2,.9,.25,1.1) both;}
   @media (prefers-reduced-motion: reduce){
     #view-finance *, #view-finance.fn-enter *{animation:none !important; transition:none !important;}
+    :root.theme-dark body:has(#view-finance.active)::before, :root.theme-dark body:has(#view-finance.active)::after{animation:none;}
   }
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock, .fn-payform){background:#151a20;}
+    :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock, .fn-payform){background:#151a24;}
   }
 </style>
 </head>
@@ -1507,6 +1556,7 @@
 
 <div id="appRoot" class="app-hidden">
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="glassLens" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div class="topbar">
   <div class="topbar-inner">
     <div class="brand">
