@@ -10,6 +10,11 @@
 <script>
   // тема до отрисовки, чтобы не мигало: сохранённый выбор или настройка системы
   (function(){ try{ var t = localStorage.getItem("qmt_theme"); if(t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
+  // действующая тема (с учётом системной) — класс theme-dark на <html>, по нему включается стекло
+  (function(){ var h = document.documentElement, mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+    function sync(){ var t = h.getAttribute("data-theme"); h.classList.toggle("theme-dark", t ? t === "dark" : !(mq && mq.matches)); }
+    sync(); try{ new MutationObserver(sync).observe(h, {attributes: true, attributeFilter: ["data-theme"]}); }catch(e){}
+    if(mq){ try{ mq.addEventListener("change", sync); }catch(e){ try{ mq.addListener(sync); }catch(_){} } } })();
 </script>
 <style>
   :root{
@@ -1243,7 +1248,7 @@
   .fn-setp{flex-wrap:wrap; justify-content:flex-end;}
   .fn-in{width:120px; background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:13px var(--sans);}
   .fn-list{background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
-  .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:84px minmax(0,1.1fr) minmax(0,1.3fr) 108px 108px 112px 112px 112px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
+  .fn-hdr, .fn-doc > summary, .fn-tot{display:grid; grid-template-columns:100px minmax(0,1.1fr) minmax(0,1.3fr) 104px 104px 112px 112px 108px; gap:10px; align-items:center; padding:9px 14px; font-size:13px; color:var(--ink);}
   .fn-hdr{color:var(--ink-faint); font-size:11px; border-bottom:1px solid var(--line);}
   .fn-sort{background:none; border:0; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer;} .fn-sort.n{text-align:right;}
   .fn-sort:hover, .fn-sort:focus-visible{color:var(--ink);} .fn-sort.on{color:var(--accent);}
@@ -1388,6 +1393,80 @@
     .gz-row .doc, .gz-row .span2{grid-column:1/-1;}
     .gz-mform{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .gz-mform .wide, .gz-mform .gz-btn{grid-column:1/-1;}
     .gz-tab .hide-m{display:none;}
+  }
+
+  /* ===== Liquid Glass (тёмная тема) — пока только раздел «Финансы»; после «ок» раскатим на все разделы ===== */
+  :root.theme-dark body:has(#view-finance.active){
+    --glass: rgba(255,255,255,0.055);
+    --glass-2: rgba(255,255,255,0.085);
+    --glass-edge: rgba(255,255,255,0.11);
+    --glass-hi: rgba(255,255,255,0.16);
+    --glass-blur: blur(22px) saturate(170%);
+    --line-soft: rgba(255,255,255,0.06);
+    --panel-2: rgba(255,255,255,0.06);
+    --ink-faint: #7f8992;
+    --ink-dim: #a9b2b9;
+    background:
+      radial-gradient(900px 600px at 8% -10%, rgba(56,132,196,0.28), transparent 60%),
+      radial-gradient(800px 560px at 100% 10%, rgba(120,92,210,0.20), transparent 60%),
+      radial-gradient(700px 520px at 60% 110%, rgba(64,170,140,0.16), transparent 60%),
+      #080b10;
+    background-attachment:fixed;
+  }
+  :root.theme-dark body:has(#view-finance.active) .topbar{
+    background:rgba(10,13,18,0.55); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    border-bottom-color:var(--glass-edge);
+  }
+  :root.theme-dark body:has(#view-finance.active) .tabs{border-bottom-color:var(--glass-edge);}
+  :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock, .fn-payform, .fn-miss){
+    background:linear-gradient(180deg, var(--glass-2), var(--glass));
+    border:1px solid var(--glass-edge);
+    border-radius:18px;
+    box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(0,0,0,0.25), 0 12px 32px -12px rgba(0,0,0,0.6);
+    backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+  }
+  :root.theme-dark #view-finance .fn-miss{border-color:rgba(217,154,61,0.45);}
+  :root.theme-dark #view-finance .fn-stat.main{border-color:rgba(95,184,140,0.45); box-shadow:inset 0 1px 0 var(--glass-hi), 0 0 0 1px rgba(95,184,140,0.08), 0 16px 40px -14px rgba(46,140,96,0.45);}
+  :root.theme-dark #view-finance .fn-stat{padding:16px 18px;}
+  :root.theme-dark #view-finance button.fn-stat{transition:transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s, box-shadow .25s;}
+  :root.theme-dark #view-finance button.fn-stat:hover{transform:translateY(-2px); border-color:rgba(74,158,218,0.5);}
+  :root.theme-dark #view-finance .fn-hdr{background:rgba(255,255,255,0.03); border-bottom-color:var(--glass-edge);}
+  :root.theme-dark #view-finance .fn-tot{background:rgba(255,255,255,0.05); border-top:1px solid var(--glass-edge);}
+  :root.theme-dark #view-finance .fn-doc > summary{transition:background .18s ease;}
+  :root.theme-dark #view-finance .fn-doc > summary:hover{background:rgba(255,255,255,0.045);}
+  :root.theme-dark #view-finance .fn-doc[open]{background:rgba(255,255,255,0.03);}
+  :root.theme-dark #view-finance .fn-doc[open] > summary{background:rgba(74,158,218,0.10);}
+  /* кнопки, поля, чипы — «капли» стекла */
+  :root.theme-dark #view-finance :is(.adj-btn, .an-select, .fn-head select, .search-box input, .fn-in, .fn-payform input){
+    background:rgba(255,255,255,0.06); border:1px solid var(--glass-edge); border-radius:12px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    transition:background .2s, border-color .2s, transform .2s cubic-bezier(.2,.8,.2,1);
+  }
+  :root.theme-dark #view-finance .adj-btn{padding:6px 12px;}
+  :root.theme-dark #view-finance .adj-btn:hover{background:rgba(255,255,255,0.11); transform:translateY(-1px);}
+  :root.theme-dark #view-finance .adj-btn:active{transform:scale(.97);}
+  :root.theme-dark #view-finance .adj-btn.primary{background:linear-gradient(180deg, rgba(107,179,232,0.95), rgba(58,140,204,0.95)); border-color:rgba(255,255,255,0.25); color:#fff;}
+  :root.theme-dark #view-finance .fn-chip{background:rgba(255,255,255,0.06); border-color:var(--glass-edge); box-shadow:inset 0 1px 0 rgba(255,255,255,0.10); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); transition:background .2s, border-color .2s, transform .2s cubic-bezier(.2,.8,.2,1);}
+  :root.theme-dark #view-finance .fn-chip:hover{transform:translateY(-1px); background:rgba(255,255,255,0.10);}
+  :root.theme-dark #view-finance .fn-chip.on{background:rgba(255,255,255,0.14);}
+  :root.theme-dark #view-finance .fn-bar{background:rgba(255,255,255,0.08); height:7px;}
+  :root.theme-dark #view-finance .fn-bar i{background:linear-gradient(90deg, #3fa37a, #7fe0b0); box-shadow:0 0 12px rgba(95,184,140,0.6);}
+  /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
+  @keyframes fnRise{from{opacity:0; transform:translateY(10px) scale(.985);} to{opacity:1; transform:none;}}
+  @keyframes fnOpen{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
+  @keyframes fnFill{from{width:0;}}
+  #view-finance.fn-enter .fn-stat{animation:fnRise .5s cubic-bezier(.2,.8,.2,1) both;}
+  #view-finance.fn-enter .fn-stat:nth-child(2){animation-delay:.06s;} #view-finance.fn-enter .fn-stat:nth-child(3){animation-delay:.12s;}
+  #view-finance.fn-enter .fn-list, #view-finance.fn-enter .fn-chips{animation:fnRise .5s .16s cubic-bezier(.2,.8,.2,1) both;}
+  #view-finance .fn-doc[open] > :not(summary){animation:fnOpen .24s cubic-bezier(.2,.8,.2,1) both;}
+  #view-finance .fn-bar i{animation:fnFill .9s .2s cubic-bezier(.2,.8,.2,1) both;}
+  #view-finance #stockValueCard.open{animation:fnOpen .25s cubic-bezier(.2,.8,.2,1) both;}
+  @media (prefers-reduced-motion: reduce){
+    #view-finance *, #view-finance.fn-enter *{animation:none !important; transition:none !important;}
+  }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock, .fn-payform){background:#151a20;}
   }
 </style>
 </head>
@@ -5396,6 +5475,7 @@
   const finMoney = n => n == null ? "—" : fmtNum(Math.round(n)) + " ₸";
   async function finOpen(){
     if(!seesAnalytics()) return;
+    finEnter = true;
     loadStockValue(false);
     await finLoad();
   }
@@ -5453,8 +5533,15 @@
     if(!doc) return `<span class="fn-setp">${inp}<button type="button" class="adj-btn" data-psave="list">Сохранить</button></span>`;
     return `<span class="fn-setp">${inp}<button type="button" class="adj-btn" data-psave="list" title="Цена поменяется во всех реализациях и в стоимости склада">На весь прайс</button><button type="button" class="adj-btn" data-psave="deal" title="Только для этой реализации — например, скидка завода под сделку">Только эта сделка</button>${isDeal ? `<button type="button" class="adj-btn" data-psave="undeal" title="Вернуть обычную закупочную цену">Убрать цену сделки</button>` : ""}</span>`;
   }
+  let finEnter = false;
   function finRender(){
     const priceInput = finPriceInput;
+    if(finEnter && finView){   // один въезд карточек при открытии раздела
+      finEnter = false;
+      const vf = document.getElementById("view-finance");
+      vf.classList.remove("fn-enter"); void vf.offsetWidth; vf.classList.add("fn-enter");
+      setTimeout(() => vf.classList.remove("fn-enter"), 1000);
+    }
     const v = finView, host = document.getElementById("finHost");
     if(!v) return;
     const sel = document.getElementById("finMonthSel");
