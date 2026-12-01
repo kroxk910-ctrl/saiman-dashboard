@@ -5298,6 +5298,7 @@
     const sh = d.ship;
     if(!d.real) return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации">—</span>`;
     if(!sh || sh.noReq) return `<span class="fn-ship none" title="Реализация была до автозаявок — склад её не отмечал">заявки нет</span>`;
+    if(sh.point) return `<span class="fn-ship ok" title="Газ: закреплено за точкой — отгружено с неё">Отгружена<small>${esc(sh.point)}</small></span>`;
     const cls = sh.shipped ? "ok" : sh.status === "Отменена" ? "bad" : "wait";
     return `<span class="fn-ship ${cls}" title="Заявка на склад ${esc(sh.req || "")}">${esc(sh.status)}${sh.shipped && sh.shipDate ? `<small>${esc(sh.shipDate)}</small>` : sh.req ? `<small>заявка ${esc(sh.req)}</small>` : ""}</span>`;
   }
