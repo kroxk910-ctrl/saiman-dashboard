@@ -1668,6 +1668,21 @@
   .gsel-opt[disabled]{opacity:.45; cursor:default;}
   @keyframes gselIn{from{opacity:0; transform:translateY(-4px) scale(.98);} to{opacity:1; transform:none;}}
   @media (prefers-reduced-motion: reduce){ .gsel-menu{animation:none;} }
+
+  /* без «квадратных полос»: шапки таблиц внутри карточек — без заливки, только линия */
+  :root.theme-dark :is(.gz-tab, .fn-lines, .sv-details table, .up-list table) thead th, :root.theme-dark :is(.gz-tab, .fn-lines) th{background:transparent !important;}
+  :root.theme-dark .gz-tab tbody tr, :root.theme-dark .gz-tab tr{background:transparent !important;}
+  :root.theme-dark .gz-tab tbody tr:hover td{background:rgba(255,255,255,0.035);}
+  :root.theme-dark .gz-tab tbody tr:hover td:first-child{border-radius:10px 0 0 10px;} :root.theme-dark .gz-tab tbody tr:hover td:last-child{border-radius:0 10px 10px 0;}
+  /* мелкие плашки и счётчики — с воздухом */
+  :root.theme-dark .tab-btn .count{padding:1px 9px; border-radius:999px;}
+  :root.theme-dark .gz-tag{padding:3px 10px; border-radius:999px;}
+  :root.theme-dark .gz-cnt{padding:3px 10px;}
+  :root.theme-dark .notif-row{padding:12px 16px; border-radius:14px; margin-bottom:8px;}
+  :root.theme-dark .req-edit{padding:3px 8px; border-radius:8px;}
+
+  :root.theme-dark .gz-route{border-radius:16px; padding:14px 18px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.10);}
+  @media (max-width:760px){ :root.theme-dark .gz-size{padding:8px 10px;} :root.theme-dark .gz-size .q{font-size:18px;} }
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
