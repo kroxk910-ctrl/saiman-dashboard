@@ -12,8 +12,14 @@
   (function(){ try{ var t = localStorage.getItem("qmt_theme"); if(t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
   // свой цвет фона (выбор в «Оформлении»): задаёт оттенок фона, индикаторы не трогает
   window.qmtApplyBgColor = function(hex){
-    var h = document.documentElement.style;
-    if(hex) h.setProperty("--bgc", hex); else h.removeProperty("--bgc");
+    var h = document.documentElement.style, ks = ["--accent","--accent-hover","--accent-dim","--shine"];
+    if(!hex){ h.removeProperty("--bgc"); ks.forEach(function(k){ h.removeProperty(k); }); return; }
+    h.setProperty("--bgc", hex);
+    // акценты оформления (логотип, активная вкладка, сортировка, рамки) — в тон фону; статусы (зелёный/жёлтый/красный) не трогаем
+    h.setProperty("--accent", "color-mix(in srgb, " + hex + " 55%, #e8edf2)");
+    h.setProperty("--accent-hover", "color-mix(in srgb, " + hex + " 35%, #ffffff)");
+    h.setProperty("--shine", "color-mix(in srgb, " + hex + " 30%, #ffffff)");
+    h.setProperty("--accent-dim", "color-mix(in srgb, " + hex + " 35%, #11151a)");
   };
   (function(){ try{ localStorage.removeItem("qmt_accent"); var a = localStorage.getItem("qmt_bgcolor"); if(a && /^#[0-9a-f]{6}$/i.test(a)) qmtApplyBgColor(a); }catch(e){} })();
   (function(){ try{ var p = localStorage.getItem("qmt_palette") || "spotlight"; if(p && /^[a-z]+$/.test(p) && p !== "aurora") document.documentElement.classList.add("pal-" + p); }catch(e){} })();
