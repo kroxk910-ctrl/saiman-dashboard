@@ -10,16 +10,12 @@
 <script>
   // тема до отрисовки, чтобы не мигало: сохранённый выбор или настройка системы
   (function(){ try{ var t = localStorage.getItem("qmt_theme"); if(t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); }catch(e){} })();
-  // свой акцентный цвет (выбор в «Оформлении»)
-  window.qmtApplyAccent = function(hex){
+  // свой цвет фона (выбор в «Оформлении»): задаёт оттенок фона, индикаторы не трогает
+  window.qmtApplyBgColor = function(hex){
     var h = document.documentElement.style;
-    if(!hex){ ["--accent","--accent-hover","--accent-dim","--shine","--accent-ink"].forEach(function(k){ h.removeProperty(k); }); return; }
-    h.setProperty("--accent", hex);
-    h.setProperty("--accent-hover", "color-mix(in srgb, " + hex + " 78%, white)");
-    h.setProperty("--shine", "color-mix(in srgb, " + hex + " 45%, white)");
-    h.setProperty("--accent-dim", "color-mix(in srgb, " + hex + " 22%, var(--bg, #0f1214))");
+    if(hex) h.setProperty("--bgc", hex); else h.removeProperty("--bgc");
   };
-  (function(){ try{ var a = localStorage.getItem("qmt_accent"); if(a && /^#[0-9a-f]{6}$/i.test(a)) qmtApplyAccent(a); }catch(e){} })();
+  (function(){ try{ localStorage.removeItem("qmt_accent"); var a = localStorage.getItem("qmt_bgcolor"); if(a && /^#[0-9a-f]{6}$/i.test(a)) qmtApplyBgColor(a); }catch(e){} })();
   (function(){ try{ var p = localStorage.getItem("qmt_palette") || "spotlight"; if(p && /^[a-z]+$/.test(p) && p !== "aurora") document.documentElement.classList.add("pal-" + p); }catch(e){} })();
   // действующая тема (с учётом системной) — класс theme-dark на <html>, по нему включается стекло
   (function(){ var h = document.documentElement, mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
@@ -1707,20 +1703,29 @@
   :root.theme-dark select:is([data-gzpoint], [data-gztype]){width:auto !important; min-width:180px; max-width:240px;}
   @media (max-width:760px){ :root.theme-dark .gz-sizes{gap:6px;} :root.theme-dark .gz-size{padding:8px 8px 8px 10px;} :root.theme-dark .gz-size .q{font-size:17px;} :root.theme-dark select:is([data-gzpoint], [data-gztype]){min-width:0; flex:1;} }
 
-  /* ===== палитры фона (выбирает каждый для себя: кнопка «Оформление») ===== */
+  /* ===== палитры фона: «Фон» — характер (свет, сетка, пятна), «Цвет» — оттенок (--bgc) ===== */
+  :root.theme-dark{--bgc:#2e6eaa;}
+  :root.theme-dark.pal-graphite, :root.theme-dark.pal-spotlight{--bgc:#7d8794;}
+  :root.theme-dark.pal-blueprint{--bgc:#3c78c8;}
+  :root.theme-dark.pal-slate{--bgc:#28a08c;}
+  :root.theme-dark body{background:linear-gradient(180deg, color-mix(in srgb, var(--bgc) 10%, #0b1018) 0%, color-mix(in srgb, var(--bgc) 4%, #080b11) 100%) fixed;}
+  :root.theme-dark body::before{background:
+      radial-gradient(42% 46% at 15% 18%, color-mix(in srgb, var(--bgc) 40%, transparent), transparent 70%),
+      radial-gradient(36% 40% at 88% 12%, color-mix(in srgb, var(--bgc) 28%, transparent), transparent 70%),
+      radial-gradient(44% 48% at 75% 85%, color-mix(in srgb, var(--bgc) 24%, transparent), transparent 70%);}
+  :root.theme-dark body::after{background:radial-gradient(30% 34% at 50% 45%, color-mix(in srgb, var(--bgc) 18%, transparent), transparent 70%);}
   :root.theme-dark:is(.pal-graphite, .pal-blueprint, .pal-spotlight, .pal-slate) body::after{display:none;}
   :root.theme-dark:is(.pal-graphite, .pal-blueprint, .pal-spotlight, .pal-slate) body::before{inset:0; filter:none; animation:none;}
-  :root.theme-dark.pal-graphite body{background:radial-gradient(1200px 600px at 50% -10%, #1c2128, #0b0d10 60%) fixed;}
+  :root.theme-dark.pal-graphite body{background:radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--bgc) 22%, #1a1d22), color-mix(in srgb, var(--bgc) 6%, #0b0d10) 60%) fixed;}
   :root.theme-dark.pal-graphite body::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");}
-  :root.theme-dark.pal-blueprint body{background:linear-gradient(180deg,#0a1220,#070c16) fixed;}
+  :root.theme-dark.pal-blueprint body{background:linear-gradient(180deg, color-mix(in srgb, var(--bgc) 14%, #080c14), color-mix(in srgb, var(--bgc) 8%, #06090f)) fixed;}
   :root.theme-dark.pal-blueprint body::before{background:
-     linear-gradient(rgba(120,160,220,0.06) 1px, transparent 1px) 0 0/40px 40px, linear-gradient(90deg, rgba(120,160,220,0.06) 1px, transparent 1px) 0 0/40px 40px,
-     radial-gradient(900px 500px at 50% -5%, rgba(60,120,200,0.25), transparent 70%);}
-  :root.theme-dark.pal-spotlight body{background:#0c0d10;}
-  :root.theme-dark.pal-spotlight body::before{background:radial-gradient(1000px 520px at 50% -12%, rgba(255,255,255,0.13), transparent 70%), radial-gradient(800px 600px at 100% 100%, rgba(255,255,255,0.04), transparent 70%);}
-  :root.theme-dark.pal-slate{--accent:#3fb6a8; --accent-hover:#62d0c3; --accent-dim:#12332f; --shine:#9ff0e4;}
-  :root.theme-dark.pal-slate body{background:linear-gradient(160deg,#0b1716 0%,#0a1114 55%,#080b0f 100%) fixed;}
-  :root.theme-dark.pal-slate body::before{inset:-10%; filter:blur(60px); background:radial-gradient(40% 40% at 15% 10%, rgba(40,140,120,0.28), transparent 70%), radial-gradient(40% 40% at 90% 90%, rgba(30,90,110,0.22), transparent 70%);}
+     linear-gradient(color-mix(in srgb, var(--bgc) 12%, transparent) 1px, transparent 1px) 0 0/40px 40px, linear-gradient(90deg, color-mix(in srgb, var(--bgc) 12%, transparent) 1px, transparent 1px) 0 0/40px 40px,
+     radial-gradient(900px 500px at 50% -5%, color-mix(in srgb, var(--bgc) 35%, transparent), transparent 70%);}
+  :root.theme-dark.pal-spotlight body{background:color-mix(in srgb, var(--bgc) 6%, #0b0c0f);}
+  :root.theme-dark.pal-spotlight body::before{background:radial-gradient(1000px 520px at 50% -12%, color-mix(in srgb, var(--bgc) 22%, rgba(255,255,255,0.13)), transparent 70%), radial-gradient(800px 600px at 100% 100%, color-mix(in srgb, var(--bgc) 8%, transparent), transparent 70%);}
+  :root.theme-dark.pal-slate body{background:linear-gradient(160deg, color-mix(in srgb, var(--bgc) 14%, #0a0f10) 0%, color-mix(in srgb, var(--bgc) 7%, #090d10) 55%, #080b0f 100%) fixed;}
+  :root.theme-dark.pal-slate body::before{inset:-10%; filter:blur(60px); background:radial-gradient(40% 40% at 15% 10%, color-mix(in srgb, var(--bgc) 34%, transparent), transparent 70%), radial-gradient(40% 40% at 90% 90%, color-mix(in srgb, var(--bgc) 26%, transparent), transparent 70%);}
   /* окно «Оформление» */
   .look-pop{position:fixed; z-index:9998; width:380px; max-width:calc(100vw - 16px); padding:18px 20px; border-radius:20px;
     background:linear-gradient(160deg, rgb(38,47,62), rgb(20,26,36)); border:1px solid rgba(255,255,255,0.16); color:#eef3f7;
@@ -1738,11 +1743,11 @@
   .look-pal[disabled]{opacity:.4; cursor:default;}
   .look-note{font-size:12px; color:var(--ink-faint); margin-top:12px;}
 
-  .look-accs{display:flex; flex-wrap:wrap; gap:10px;}
-  .look-acc{position:relative; width:32px; height:32px; border-radius:50%; border:2px solid rgba(255,255,255,0.18); background:var(--c); cursor:pointer; padding:0;
+  .look-accs{display:flex; flex-wrap:wrap; gap:9px;}
+  .look-acc{position:relative; width:29px; height:29px; border-radius:50%; border:2px solid rgba(255,255,255,0.18); background:var(--c); cursor:pointer; padding:0;
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.35); transition:transform .2s cubic-bezier(.2,.9,.25,1.3);}
   .look-acc:hover{transform:scale(1.1);}
-  .look-acc.on{box-shadow:0 0 0 3px rgba(0,0,0,0.35), 0 0 0 5px var(--c);}
+  .look-acc.on{box-shadow:0 0 0 3px rgba(0,0,0,0.35), 0 0 0 5px rgba(255,255,255,0.85);}
   .look-custom{background:conic-gradient(#e06c75, #e0a043, #5fb88c, #3fb6a8, #4a9eda, #9b8cd9, #e06c75); overflow:hidden;}
   .look-custom.on{background:var(--c);}
   .look-custom input{position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; border:0; padding:0;}
@@ -4966,9 +4971,9 @@
     ["spotlight", "Прожектор", "radial-gradient(80% 60% at 50% 0%, #3a3c42, #0c0d10)"],
     ["slate", "Сланец", "radial-gradient(60% 60% at 25% 20%, #1f7a6c, transparent 70%), linear-gradient(160deg, #0b1716, #080b0f)"]
   ];
-  const ACCENTS = [["", "Синий (по умолчанию)"], ["#3fb6a8", "Бирюзовый"], ["#5fb88c", "Зелёный"], ["#9b8cd9", "Фиолетовый"], ["#e0a043", "Янтарный"], ["#e06c75", "Коралловый"], ["#c0c7cf", "Серебристый"]];
-  const curAccent = () => { try{ const a = localStorage.getItem("qmt_accent") || ""; return /^#[0-9a-f]{6}$/i.test(a) ? a.toLowerCase() : ""; }catch(e){ return ""; } };
-  function setAccent(hex){ try{ hex ? localStorage.setItem("qmt_accent", hex) : localStorage.removeItem("qmt_accent"); }catch(e){} window.qmtApplyAccent(hex); }
+  const ACCENTS = [["", "Как у фона"], ["#2f6fb0", "Синий"], ["#1f8a80", "Бирюзовый"], ["#2f8a55", "Зелёный"], ["#6a4fb0", "Фиолетовый"], ["#8a2f45", "Бордовый"], ["#a8742a", "Янтарный"], ["#7d8794", "Серый"]];
+  const curAccent = () => { try{ const a = localStorage.getItem("qmt_bgcolor") || ""; return /^#[0-9a-f]{6}$/i.test(a) ? a.toLowerCase() : ""; }catch(e){ return ""; } };
+  function setAccent(hex){ try{ hex ? localStorage.setItem("qmt_bgcolor", hex) : localStorage.removeItem("qmt_bgcolor"); }catch(e){} window.qmtApplyBgColor(hex); }
   const curPalette = () => { try{ return localStorage.getItem("qmt_palette") || "spotlight"; }catch(e){ return "spotlight"; } };   // по умолчанию — строгий «Прожектор»
   function setPalette(k){
     const h = document.documentElement;
@@ -4987,9 +4992,9 @@
       <div class="look-h">Фон</div>
       <div class="look-pals">${PALETTES.map(([k, name, bg]) => `<button type="button" class="look-pal${k === pal ? " on" : ""}" data-look-pal="${k}"${dark ? "" : " disabled"}><i style="background:${bg}"></i>${name}</button>`).join("")}</div>
       ${dark ? "" : `<div class="look-note">Фон со стеклом — в тёмной теме</div>`}
-      <div class="look-h" style="margin-top:16px">Цвет</div>
-      <div class="look-accs">${ACCENTS.map(([hex, name]) => `<button type="button" class="look-acc${hex === acc ? " on" : ""}" data-look-acc="${hex}" title="${name}" aria-label="${name}" style="--c:${hex || "#4a9eda"}"></button>`).join("")}
-        <label class="look-acc look-custom${acc && !ACCENTS.some(a => a[0] === acc) ? " on" : ""}" title="Свой цвет" style="--c:${acc && !ACCENTS.some(a => a[0] === acc) ? acc : "transparent"}"><input type="color" value="${acc || "#4a9eda"}" data-look-custom aria-label="Свой цвет"></label></div>`;
+      <div class="look-h" style="margin-top:16px">Цвет фона</div>
+      <div class="look-accs">${ACCENTS.map(([hex, name]) => `<button type="button" class="look-acc${hex === acc ? " on" : ""}" data-look-acc="${hex}" title="${name}" aria-label="${name}" style="--c:${hex || "conic-gradient(#3c78c8 0 50%, #7d8794 0)"}"></button>`).join("")}
+        <label class="look-acc look-custom${acc && !ACCENTS.some(a => a[0] === acc) ? " on" : ""}" title="Свой цвет" style="--c:${acc && !ACCENTS.some(a => a[0] === acc) ? acc : "transparent"}"><input type="color" value="${acc || "#2f6fb0"}" data-look-custom aria-label="Свой цвет"></label></div>`;
     document.body.appendChild(lookPop);
     const r = themeBtn.getBoundingClientRect();
     if(r.width){
@@ -5003,7 +5008,7 @@
       else if(e.target.closest("[data-look-acc]")){ setAccent(e.target.closest("[data-look-acc]").dataset.lookAcc); openLook(); }
     });
     const ci = lookPop.querySelector("[data-look-custom]");
-    ci.addEventListener("input", () => { window.qmtApplyAccent(ci.value); ci.parentElement.style.setProperty("--c", ci.value); });
+    ci.addEventListener("input", () => { window.qmtApplyBgColor(ci.value); ci.parentElement.style.setProperty("--c", ci.value); });
     ci.addEventListener("change", () => { setAccent(ci.value.toLowerCase()); openLook(); });
   }
   themeBtn.addEventListener("click", e => { e.stopPropagation(); lookPop ? closeLook() : openLook(); });
