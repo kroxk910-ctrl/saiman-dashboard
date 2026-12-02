@@ -1709,6 +1709,7 @@
   .fn-flow{margin-top:12px; padding-top:10px; border-top:1px solid var(--line-soft); display:grid; gap:6px;}
   .fn-flow > div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13.5px; color:var(--ink-soft, var(--ink-faint));}
   .fn-flow > div.pt{font-size:12.5px; padding-left:12px; margin-top:-3px;} .fn-flow > div.pt b{font-weight:500; color:var(--ink-faint);}
+  .fn-odate{color:var(--ink-faint); font-size:.92em;} .dt.noreal{color:var(--ink-faint);}
   .fn-diff{color:var(--danger); font-weight:600;}
   .fn-flow small{font-size:11.5px; color:var(--ink-faint);}
   .fn-flow b{font-weight:600; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;} .fn-flow b.in{color:var(--ok);}
@@ -5981,7 +5982,7 @@
   function finSortVal(d, key){
     const dk = s => { const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(s || ""); return m ? m[3] + m[2] + m[1] : ""; };
     switch(key){
-      case "date": return dk(d.date) + "|" + d.doc;
+      case "date": return dk(finDocDate(d)) + "|" + d.doc;
       case "doc": return String(d.doc);
       case "client": return String(d.client || "").toLowerCase();
       case "ship": return ({noreal: 0, work: 1, "": 2, shipped: 3})[finShipKind(d)];
@@ -5990,6 +5991,8 @@
       default: return Number(d[key]) || 0;
     }
   }
+  // дата в списке — дата реализации; пока реализации нет — дата заказа
+  const finDocDate = d => d.real && d.real.date ? d.real.date : d.date;
   const finNoPay = d => !!d.real && finPayKind(d) !== "paid";   // реализация есть, оплаты (полной) нет
   function finVisibleDocs(v){
     const q = finQuery.trim().toLowerCase();
@@ -6112,7 +6115,7 @@
     { const sel = document.getElementById("finSortSel"), val = finSort.key + ":" + finSort.dir; if([...sel.options].some(o => o.value === val)) sel.value = val; }
     const hd = (key, label, cls) => { const on = finSort.key === key; return `<button type="button" class="fn-sort${cls ? " " + cls : ""}${on ? " on" : ""}" data-fsort="${key}" aria-sort="${on ? (finSort.dir > 0 ? "ascending" : "descending") : "none"}">${label}${on ? (finSort.dir > 0 ? " ↑" : " ↓") : ""}</button>`; };
     const rows = shown.map(d => { const lv = finDocLevel(d), mk = d.missing ? null : finMarkup(d.margin, d.cost); return `<details class="fn-doc${d.missing ? " miss" : ""}${lv ? " " + lv : ""}"><summary>
-        <span class="dt"><i class="fn-chev" aria-hidden="true"></i>${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}${finPayCell(d, v)}
+        <span class="dt${d.real ? "" : " noreal"}" title="${d.real ? "Дата реализации" : "Реализации ещё нет — дата заказа"}"><i class="fn-chev" aria-hidden="true"></i>${esc(finDocDate(d))}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}${finPayCell(d, v)}
         <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">${IC.alert}</i>` : ""}${mk != null ? `<small class="mk" title="Наценка: вал ÷ закупка без НДС">${finPct(mk)}</small>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
       ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
