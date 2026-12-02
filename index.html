@@ -866,6 +866,7 @@
   .req-item{font-family:var(--mono); font-size:14px; color:var(--accent);}
   .req-item .q{color:var(--ink-dim);}
   .req-meta{font-size:13px; color:var(--ink-faint); margin-top:4px; line-height:1.35;}
+  .st-line{display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px;} .st-line .real-tag{margin-left:0;}
   .req-meta.lock{display:inline-flex; align-items:center; gap:4px; cursor:help;} .req-meta.lock .ic{width:13px; height:13px; flex:none;}
   tr.old-row td{opacity:.5;}
   .rev-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; font-size:15px; color:var(--ink-dim);}
@@ -3276,7 +3277,7 @@
       html += `<tr class="${req.status === ST_CANCELLED ? 'old-row' : ''}">
         <td class="req-id">${reqNo(req)}${canEditReq(req) ? `<button type="button" class="req-edit" data-edit="${req.id}" title="Изменить количество">${IC.pencil}</button>` : ""}</td>
         <td><div class="req-items">${req.lines.map(lineHtml).join("")}</div></td>
-        <td>${badge}${isUnrealized(req) ? `<span class="real-tag"${isLocked(req) ? ` title="${isAdmin() ? "Отгружена без реализации — изменить можно после реализации, отменить вы можете через статус" : "Отгружена без реализации — изменить или удалить можно после реализации"}"` : ""}>без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">по 1С</span>` : ""}</div>` : ""}</td>
+        <td><div class="st-line">${badge}${isUnrealized(req) ? `<span class="real-tag"${isLocked(req) ? ` title="${isAdmin() ? "Отгружена без реализации — изменить можно после реализации, отменить вы можете через статус" : "Отгружена без реализации — изменить или удалить можно после реализации"}"` : ""}>без реализации</span>` : ""}</div>${meta ? `<div class="req-meta">${meta}</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">по 1С</span>` : ""}</div>` : ""}</td>
         <td>${mgrCell(req)}</td>
         <td>${esc(req.date)}</td>
         <td>${esc(req.comment) || `<span class="dash">—</span>`}</td>
