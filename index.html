@@ -1830,6 +1830,7 @@
   /* монохромные иконки вместо цветных эмодзи — в тон тексту */
   .ic{width:16px; height:16px; flex:none; vertical-align:-3px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
   #tgBtn, #themeBtn{display:inline-flex; align-items:center; gap:7px;}
+  #tgBtn.icon-only{justify-content:center; padding:0 !important; width:40px; height:34px; min-width:40px; flex:none;} #tgBtn.icon-only .ic{width:17px; height:17px;}
   #themeBtn .ic{width:18px; height:18px;}
   .req-edit{display:inline-flex; align-items:center; justify-content:center; color:var(--ink-dim);} .req-edit .ic{width:14px; height:14px;} .req-edit:hover{color:var(--ink);}
   .drop-icon .ic{width:34px; height:34px; stroke-width:1.4; color:var(--ink-faint);}
@@ -6565,7 +6566,10 @@
 
   function setTgButton(linked){
     tgBtn.classList.toggle("tg-on", !!linked);
-    tgBtn.innerHTML = IC.bell + `<span class="tg-label">${linked ? "Уведомления " + IC.check : "Уведомления"}</span>`;
+    tgBtn.innerHTML = linked ? IC.bell : IC.bell + `<span class="tg-label">Уведомления</span>`;
+    tgBtn.title = linked ? "Уведомления включены — Telegram подключён" : "Уведомления в Telegram и в браузере";
+    tgBtn.setAttribute("aria-label", linked ? "Уведомления включены" : "Уведомления");
+    tgBtn.classList.toggle("icon-only", linked);
   }
 
   function tgWhat(){
