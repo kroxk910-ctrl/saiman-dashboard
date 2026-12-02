@@ -1712,6 +1712,8 @@
   .fn-diff{color:var(--danger); font-weight:600;}
   .fn-flow small{font-size:11.5px; color:var(--ink-faint);}
   .fn-flow b{font-weight:600; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;} .fn-flow b.in{color:var(--ok);}
+  .adj-off{display:none !important;}
+  #stockAdjPanel > .toolbar{margin-top:4px;}
   .gsel-empty{padding:12px; color:var(--ink-faint); font-size:13.5px;}
   @keyframes gselIn{from{opacity:0; transform:translateY(-4px) scale(.98);} to{opacity:1; transform:none;}}
   @media (prefers-reduced-motion: reduce){ .gsel-menu{animation:none;} }
@@ -1976,7 +1978,7 @@
     <button class="tab-btn active" data-view="stock">Остатки <span class="count" id="stockCount">—</span></button>
     <button class="tab-btn" data-view="requests"><span id="requestsTabLabel">Заявки</span> <span class="count" id="requestsCount">—</span></button>
     <button class="tab-btn" data-view="receipts" hidden>Приходы <span class="count" id="receiptsCount">—</span></button>
-    <button class="tab-btn" data-view="adjustments" data-warehouse-only hidden>Корректировки <span class="count" id="adjCount">—</span></button>
+    <button class="tab-btn" data-view="adjustments" hidden>Корректировки <span class="count" id="adjCount">—</span></button>
     <button class="tab-btn" data-view="revision" data-warehouse-only hidden>Ревизия <span class="count" id="revCount">—</span></button>
     <button class="tab-btn" data-view="gas">Газ <span class="count" id="gasCount">—</span></button>
     <button class="tab-btn" data-view="pricelist">Прайс-лист <span class="count" id="pricelistCount">—</span></button>
@@ -2013,6 +2015,7 @@
       <button class="filter-chip active" data-stockfilter="all" title="Всё, что есть на складе. Поиск ищет и среди нулевых">В наличии</button>
       <button class="filter-chip" data-stockfilter="zero">Нет в наличии</button>
       <button class="filter-chip" data-stockfilter="low" title="Доступно меньше 10 шт">Мало</button>
+      <button class="filter-chip" data-stockfilter="adj" data-warehouse-only hidden title="Недостачи, излишки и пересорт, которых ещё нет в 1С">Корректировки</button>
       <button class="filter-chip" data-stockfilter="hidden" id="stockHiddenChip" hidden title="Позиции не на продажу — менеджеры и бот их не видят"><span class="ic-wrap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9"/><path d="M3 3l18 18"/></svg></span>Скрытые <span id="stockHiddenCount">0</span></button>
       <div class="toolbar-spacer"></div>
       <span class="row-count" id="stockRowCount"></span>
@@ -2025,7 +2028,25 @@
       <button class="adj-btn" id="hideSectionBtn"><span class="ic-wrap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9"/><path d="M3 3l18 18"/></svg></span>Скрыть раздел</button>
       <span class="hidden-panel-note">Скрытые позиции не видят менеджеры и бот, заказать их нельзя. Приходы и корректировки — можно.</span>
     </div>
-    <div class="table-wrap">
+    <div id="stockAdjPanel" hidden>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Действуют</div><div class="stat-value accent" id="adjStatOpen">—</div></div>
+      <div class="stat"><div class="stat-label">Недостача, шт</div><div class="stat-value" id="adjStatMinus">—</div></div>
+      <div class="stat"><div class="stat-label">Излишек, шт</div><div class="stat-value ok" id="adjStatPlus">—</div></div>
+      <div class="stat"><div class="stat-label">Всего записей</div><div class="stat-value" id="adjStatAll">—</div></div>
+    </div>
+    <p class="adj-note">Недостачи, излишки и пересорт, которых ещё нет в 1С. Действуют поверх каждой выгрузки 1С, пока их не отметят «проведена в 1С» — после этого снимаются со следующей выгрузкой.</p>
+    <div class="toolbar">
+      <div class="search-box"><input type="text" id="adjSearch" placeholder="Поиск по коду, комментарию…"></div>
+      <button class="filter-chip active" data-adjfilter="open">Действуют</button>
+      <button class="filter-chip" data-adjfilter="all">Все</button>
+      <div class="toolbar-spacer"></div>
+      <span class="row-count" id="adjRowCount"></span>
+      <button class="new-order-btn" id="newAdjBtn" hidden>+ Корректировка</button>
+    </div>
+    <div class="table-wrap"><div id="adjTableHost"><div class="state-box"><div class="spinner"></div><div class="big">Загружаем…</div></div></div></div>
+    </div>
+    <div class="table-wrap" id="stockTableWrap">
       <div id="stockTableHost">
         <div class="state-box"><div class="spinner"></div><div class="big">Загружаем остатки…</div></div>
       </div>
@@ -2104,24 +2125,6 @@
   </section>
 
   <!-- ============ ADJUSTMENTS VIEW: недостача / излишек / пересорт ============ -->
-  <section class="view" id="view-adjustments">
-    <div class="stats">
-      <div class="stat"><div class="stat-label">Действуют</div><div class="stat-value accent" id="adjStatOpen">—</div></div>
-      <div class="stat"><div class="stat-label">Недостача, шт</div><div class="stat-value" id="adjStatMinus">—</div></div>
-      <div class="stat"><div class="stat-label">Излишек, шт</div><div class="stat-value ok" id="adjStatPlus">—</div></div>
-      <div class="stat"><div class="stat-label">Всего записей</div><div class="stat-value" id="adjStatAll">—</div></div>
-    </div>
-    <p class="adj-note">Недостачи, излишки и пересорт, которых ещё нет в 1С. Действуют поверх каждой выгрузки 1С, пока их не отметят «проведена в 1С» — после этого снимаются со следующей выгрузкой.</p>
-    <div class="toolbar">
-      <div class="search-box"><input type="text" id="adjSearch" placeholder="Поиск по коду, комментарию…"></div>
-      <button class="filter-chip active" data-adjfilter="open">Действуют</button>
-      <button class="filter-chip" data-adjfilter="all">Все</button>
-      <div class="toolbar-spacer"></div>
-      <span class="row-count" id="adjRowCount"></span>
-      <button class="new-order-btn" id="newAdjBtn" hidden>+ Корректировка</button>
-    </div>
-    <div class="table-wrap"><div id="adjTableHost"><div class="state-box"><div class="spinner"></div><div class="big">Загружаем…</div></div></div></div>
-  </section>
 
   <!-- ============ REVISION VIEW: еженедельная ревизия ============ -->
   <section class="view" id="view-revision">
@@ -2908,6 +2911,14 @@
   }
 
   function renderStock(){
+    // «Корректировки» — вкладка внутри «Остатков» (только склад и руководство)
+    if(stockFilter === "adj" && !seesAll()) stockFilter = "all";
+    const adjMode = stockFilter === "adj";
+    document.getElementById("stockAdjPanel").hidden = !adjMode;
+    ["stockStats", "stockTableWrap"].forEach(id => { const el = document.getElementById(id); if(el) el.classList.toggle("adj-off", adjMode); });
+    document.querySelector("#view-stock > .toolbar .search-box").classList.toggle("adj-off", adjMode);
+    document.getElementById("stockRowCount").classList.toggle("adj-off", adjMode);
+    if(adjMode){ document.getElementById("hiddenPanel").hidden = true; renderAdjustments(); return; }
     const canHide = isWarehouse();
     const hiddenTotal = stockRows.filter(r => !r.isSection && isHiddenRow(r)).length;
     document.getElementById("stockHiddenChip").hidden = !canHide;
@@ -3898,6 +3909,7 @@
   function renderAdjustments(){
     const groups = adjGroups(), open = groups.filter(g => g.status === "Действует");
     document.getElementById("adjCount").textContent = open.length;
+    chipCount('[data-stockfilter="adj"]', open.length);
     document.getElementById("adjStatOpen").textContent = open.length;
     const parts = open.flatMap(g => g.parts);
     document.getElementById("adjStatMinus").textContent = fmtNum(parts.filter(p => p.delta < 0 && p.type !== "Пересорт").reduce((n, p) => n - p.delta, 0));
