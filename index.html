@@ -5981,7 +5981,7 @@
     const list = (v.pay ? v.pay.orders : []).slice().sort((a, b) => (same(b) - same(a)) || ((a.paid < a.sale - 1 ? 0 : 1) - (b.paid < b.sale - 1 ? 0 : 1)));
     const qw = String(q || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
     const hit = o => { const t = `${o.no} ${o.date} ${o.client} ${o.sale}`.toLowerCase(); return qw.every(w => t.includes(w.replace(/[\s\u00a0]/g, ""))); };
-    return `<option value="">${qw.length ? "— найдено: " + list.filter(hit).length + " —" : "— выберите заказ —"}</option>` + (qw.length ? list.filter(hit) : list).slice(0, 200).map(o => `<option value="${esc(o.key)}">${esc(o.no)} · ${esc(o.date)} · ${esc(o.client)} · ${finMoney(o.sale)}${o.paid ? ` (оплачено ${finMoney(o.paid)})` : ""}</option>`).join("");
+    return `<option value="">${qw.length ? "— найдено: " + list.filter(hit).length + " —" : "— выберите заказ —"}</option>` + (qw.length ? list.filter(hit) : list).slice(0, 200).map(o => `<option value="${esc(o.key)}">${esc(o.no)} · ${esc(o.date)} · ${esc(o.client)} · ${finMoney(o.sale)}${o.paid ? ` (оплачено ${finMoney(o.paid)})` : ""}${o.noReal ? " · реализации нет" : ""}</option>`).join("");
   }
   const finShipKind = d => !d.real ? "noreal" : (d.ship && d.ship.shipped) ? "shipped" : (d.ship && !d.ship.noReq && d.ship.status !== "Отменена") ? "work" : "";
   function finSortVal(d, key){
