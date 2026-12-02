@@ -1706,6 +1706,9 @@
   .gsel-find::placeholder{color:rgba(238,243,247,0.5);}
   :root:not(.theme-dark) .gsel-find{background-color:#fff; border-bottom-color:#dde2e7;} :root:not(.theme-dark) .gsel-find::placeholder{color:#8a949e;}
   .fn-ofind{display:none;} @media (pointer: coarse), (hover: none){ .fn-ofind{display:block; width:100%; margin-bottom:6px;} }
+  .fn-flow{margin-top:12px; padding-top:10px; border-top:1px solid var(--line-soft); display:grid; gap:6px;}
+  .fn-flow > div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13.5px; color:var(--ink-soft, var(--ink-faint));}
+  .fn-flow b{font-weight:600; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;} .fn-flow b.in{color:var(--ok);}
   .gsel-empty{padding:12px; color:var(--ink-faint); font-size:13.5px;}
   @keyframes gselIn{from{opacity:0; transform:translateY(-4px) scale(.98);} to{opacity:1; transform:none;}}
   @media (prefers-reduced-motion: reduce){ .gsel-menu{animation:none;} }
@@ -6076,7 +6079,8 @@
     document.getElementById("finUpd").textContent = [v.loadedAt ? "продажи из 1С на " + v.loadedAt : "", v.c1 && v.c1.loadedAt ? "расчёты на " + v.c1.loadedAt : ""].filter(Boolean).join(" · ");
     const t = v.total;
     const stats = `<div class="fn-stats">
-      <div class="fn-stat"><div class="l">Продажи с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций${v.pay && v.pay.count ? ` · поступило ${finMoney(v.pay.monthIn)}` : ""}</div></div>
+      <div class="fn-stat"><div class="l">Продано с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций за месяц</div>
+        <div class="fn-flow"><div><span>Поступило на расчётный счёт</span><b class="in">${v.pay ? finMoney(v.pay.monthIn || 0) : "—"}</b></div><div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div></div></div>
       ${finStockStat()}
       ${finPlanStat(v)}
     </div>`;
@@ -6160,6 +6164,7 @@
     return {from: per ? per[1] : "", to: per ? per[2] : "", own, acc, rows,
             totals: tot ? {debit: num([tot[1]]), credit: num([tot[2]])} : null};
   }
+  const FACTORY_BIN = "041040001863";   // ТОО «Корпорация Сайман»
   // pdf.js подгружаем только когда загружают выписку
   let pdfjsReady = null;
   function loadPdfjs(){
@@ -6200,12 +6205,16 @@
       // берём только поступления от других: свои переводы между счетами и списания не нужны
       const inc = st.rows.filter(r => r.credit > 0 && r.bin !== st.own);
       const own = st.rows.filter(r => r.credit > 0 && r.bin === st.own).length;
-      if(!inc.length){ showToast({title: "В выписке нет поступлений от покупателей", body: own ? `свои переводы: ${own}` : "", kind: "warn"}); return; }
+      // из списаний — только переводы заводу (Корпорация Сайман); зарплаты и прочие расходы не загружаем
+      const fac = st.rows.filter(r => r.debit > 0 && (r.toBin === FACTORY_BIN || /сайман/i.test(r.to)));
+      if(!inc.length && !fac.length){ showToast({title: "В выписке нет поступлений от покупателей", body: own ? `свои переводы: ${own}` : "", kind: "warn"}); return; }
       btn.textContent = "Загружаю…";
       const res = await api("payImport", {bank: "Forte", period: st.from + " - " + st.to,
-        rows: inc.map(r => ({date: r.date, doc: r.doc, payer: r.payer, bin: r.bin, amount: r.credit, purpose: r.purpose}))});
-      const parts = [res.skipped ? `уже были загружены: ${res.skipped}` : "", own ? `свои переводы между счетами пропущены: ${own}` : ""].filter(Boolean).join(" · ");
-      showToast({title: res.added ? `Выписка ${st.from === st.to ? "за " + st.from : st.from + "–" + st.to}: добавлено ${res.added} поступлений на ${fmtNum(res.sum)} ₸` : "Новых поступлений нет — эта выписка уже загружена", body: parts});
+        rows: inc.map(r => ({date: r.date, doc: r.doc, payer: r.payer, bin: r.bin, amount: r.credit, purpose: r.purpose}))
+          .concat(fac.map(r => ({dir: "out", date: r.date, doc: r.doc, payer: r.to, bin: r.toBin, amount: r.debit, purpose: r.purpose})))});
+      const parts = [res.addedOut ? `перевод заводу: ${fmtNum(res.sumOut)} ₸` : "", res.skipped ? `уже были загружены: ${res.skipped}` : "", own ? `свои переводы между счетами пропущены: ${own}` : ""].filter(Boolean).join(" · ");
+      const per = st.from === st.to ? "за " + st.from : st.from + "–" + st.to;
+      showToast({title: res.added ? `Выписка ${per}: добавлено ${res.added} поступлений на ${fmtNum(res.sum)} ₸` : res.addedOut ? `Выписка ${per}: добавлен перевод заводу` : "Новых платежей нет — эта выписка уже загружена", body: parts});
       await finLoad();
     }catch(err){ showToast({title: "Выписка не загрузилась", body: err.message, kind: "warn"}); }
     finally{ btn.disabled = false; btn.textContent = "Загрузить выписку Forte"; }
