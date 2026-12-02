@@ -2183,7 +2183,7 @@
   <!-- ============ FINANCE VIEW (админ и руководитель, вход по коду из Telegram) ============ -->
   <section class="view" id="view-finance">
     <div class="fn-head"><h2>Вал по реализациям</h2><select id="finMonthSel" aria-label="Месяц"></select>
-      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payAddBtn">+ Оплата вручную</button><span class="fn-upd" id="finUpd"></span></div>
+      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payAddBtn">+ Оплата вручную</button><button type="button" class="adj-btn" id="payPdfBtn" title="PDF «Выписка по лицевому счету» из Forte Business">Загрузить выписку Forte</button><input type="file" id="payPdfFile" accept="application/pdf,.pdf" hidden><span class="fn-upd" id="finUpd"></span></div>
     <form class="fn-payform" id="payForm" hidden autocomplete="off">
       <label>Дата<input type="text" name="date" placeholder="дд.мм.гггг" inputmode="numeric" required></label>
       <label>Плательщик<input type="text" name="payer" placeholder="ТОО «…»" required></label>
@@ -6121,6 +6121,91 @@
   document.getElementById("payAddBtn").addEventListener("click", () => {
     const f = document.getElementById("payForm"); f.hidden = !f.hidden;
     if(!f.hidden){ const d = new Date(); f.date.value = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; f.payer.focus(); }
+  });
+  // Выписка ForteBank (PDF «Выписка по лицевому счету»): pages — [[{str, x, y}]] (y сверху вниз, единицы PDF).
+  // Колонки стоят на фиксированных местах; запись начинается с порядкового номера в левой колонке.
+  function forteParse(pages){
+    const col = x => x < 80 ? "n" : x < 118 ? "date" : x < 145 ? "doc" : x < 230 ? "from" : x < 322 ? "to" : x < 372 ? "debit" : x < 448 ? "credit" : x < 540 ? "purpose" : "rate";
+    const recs = [], head = [];
+    let cur = null;
+    pages.forEach(items => {
+      items.filter(i => i.str.trim()).sort((a, b) => a.y - b.y || a.x - b.x).forEach(i => {
+        const c = col(i.x), s = i.str.trim();
+        if(/Айналымдар|Обороты|Итого документов|Исходящий остаток/i.test(s)){ cur = null; head.push(s); return; }
+        if(/^\d{1,3}$/.test(s) && i.y > 790) return;   // номер страницы внизу листа
+        if(c === "n"){
+          if(/^\d{1,5}$/.test(s)){ cur = {n: +s, date: [], doc: [], from: [], to: [], debit: [], credit: [], purpose: [], rate: []}; recs.push(cur); }
+          else { cur = null; head.push(s); }
+          return;
+        }
+        if(cur) cur[c].push(s); else head.push(s);
+      });
+    });
+    const htxt = head.join(" ");
+    const per = /за период с (\d\d\.\d\d\.\d{4}) по (\d\d\.\d\d\.\d{4})/.exec(htxt);
+    const own = (/(\d{12})/.exec(htxt.slice(htxt.indexOf("БИН/ИИН"))) || [])[1] || "";
+    const acc = (/(KZ[0-9A-Z]{18})/.exec(htxt) || [])[1] || "";
+    const num = a => { const x = a.join("").replace(/\s/g, "").replace(",", "."); return x && !isNaN(+x) ? +x : 0; };
+    const party = a => { const t = a.join(" ").replace(/\s+/g, " "); const bin = (/(?:БИН|ИИН)[^:]*:\s*(\d{12})/.exec(t) || [])[1] || ""; return {name: t.split(/\s(?:БИН|ИИН)(?=[\s:\/])/)[0].replace(/\s*ИИК:.*$/, "").trim(), bin}; };
+    const rows = recs.map(r => {
+      const d = r.date.join(""), dm = /^(\d\d\.\d\d\.)(\d\d)(\d\d)/.exec(d.replace(/\s/g, ""));
+      const f = party(r.from), t = party(r.to);
+      return {n: r.n, date: dm ? dm[1] + dm[2] + dm[3] : "", doc: r.doc.join(""), payer: f.name, bin: f.bin, to: t.name, toBin: t.bin,
+              debit: num(r.debit), credit: num(r.credit), purpose: r.purpose.join(" ").replace(/\s+/g, " ").trim()};
+    });
+    const tot = /Обороты\s+([\d\s]+,\d\d)\s+([\d\s]+,\d\d)/.exec(htxt);
+    return {from: per ? per[1] : "", to: per ? per[2] : "", own, acc, rows,
+            totals: tot ? {debit: num([tot[1]]), credit: num([tot[2]])} : null};
+  }
+  // pdf.js подгружаем только когда загружают выписку
+  let pdfjsReady = null;
+  function loadPdfjs(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if(pdfjsReady) return pdfjsReady;
+    pdfjsReady = new Promise((ok, fail) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; ok(window.pdfjsLib); };
+      sc.onerror = () => { pdfjsReady = null; fail(new Error("не загрузилась читалка PDF — проверьте интернет")); };
+      document.head.appendChild(sc);
+    });
+    return pdfjsReady;
+  }
+  async function forteReadPdf(file){
+    const lib = await loadPdfjs();
+    const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+    const pages = [];
+    for(let n = 1; n <= doc.numPages; n++){
+      const pg = await doc.getPage(n), h = pg.getViewport({scale: 1}).height, tc = await pg.getTextContent();
+      pages.push(tc.items.map(i => ({str: i.str, x: i.transform[4], y: h - i.transform[5]})));
+    }
+    return forteParse(pages);
+  }
+  document.getElementById("payPdfBtn").addEventListener("click", () => document.getElementById("payPdfFile").click());
+  document.getElementById("payPdfFile").addEventListener("change", async e => {
+    const file = e.target.files[0]; e.target.value = "";
+    if(!file) return;
+    const btn = document.getElementById("payPdfBtn"); btn.disabled = true; btn.textContent = "Читаю выписку…";
+    try{
+      const st = await forteReadPdf(file);
+      if(!st.rows.length || !st.own) throw new Error("Это не похоже на выписку Forte по лицевому счёту");
+      if(st.totals){
+        const d = st.rows.reduce((a, r) => a + r.debit, 0), c = st.rows.reduce((a, r) => a + r.credit, 0);
+        if(Math.abs(d - st.totals.debit) > 0.01 || Math.abs(c - st.totals.credit) > 0.01)
+          throw new Error(`Выписка прочиталась не полностью: поступления ${fmtNum(Math.round(c))} ₸ вместо ${fmtNum(Math.round(st.totals.credit))} ₸. Ничего не загружено, сообщите администратору.`);
+      }
+      // берём только поступления от других: свои переводы между счетами и списания не нужны
+      const inc = st.rows.filter(r => r.credit > 0 && r.bin !== st.own);
+      const own = st.rows.filter(r => r.credit > 0 && r.bin === st.own).length;
+      if(!inc.length){ showToast({title: "В выписке нет поступлений от покупателей", body: own ? `свои переводы: ${own}` : "", kind: "warn"}); return; }
+      btn.textContent = "Загружаю…";
+      const res = await api("payImport", {bank: "Forte", period: st.from + " - " + st.to,
+        rows: inc.map(r => ({date: r.date, doc: r.doc, payer: r.payer, bin: r.bin, amount: r.credit, purpose: r.purpose}))});
+      const parts = [res.skipped ? `уже были загружены: ${res.skipped}` : "", own ? `свои переводы между счетами пропущены: ${own}` : ""].filter(Boolean).join(" · ");
+      showToast({title: res.added ? `Выписка ${st.from === st.to ? "за " + st.from : st.from + "–" + st.to}: добавлено ${res.added} поступлений на ${fmtNum(res.sum)} ₸` : "Новых поступлений нет — эта выписка уже загружена", body: parts});
+      await finLoad();
+    }catch(err){ showToast({title: "Выписка не загрузилась", body: err.message, kind: "warn"}); }
+    finally{ btn.disabled = false; btn.textContent = "Загрузить выписку Forte"; }
   });
   document.getElementById("payFormCancel").addEventListener("click", () => { const f = document.getElementById("payForm"); f.reset(); f.hidden = true; });
   document.getElementById("payForm").addEventListener("submit", async e => {
