@@ -2192,14 +2192,7 @@
   <!-- ============ FINANCE VIEW (админ и руководитель, вход по коду из Telegram) ============ -->
   <section class="view" id="view-finance">
     <div class="fn-head"><h2>Вал по реализациям</h2><select id="finMonthSel" aria-label="Месяц"></select>
-      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payAddBtn">+ Оплата вручную</button><button type="button" class="adj-btn" id="payPdfBtn" title="PDF «Выписка по лицевому счету» из Forte Business">Загрузить выписку Forte</button><input type="file" id="payPdfFile" accept="application/pdf,.pdf" hidden><span class="fn-upd" id="finUpd"></span></div>
-    <form class="fn-payform" id="payForm" hidden autocomplete="off">
-      <label>Дата<input type="text" name="date" placeholder="дд.мм.гггг" inputmode="numeric" required></label>
-      <label>Плательщик<input type="text" name="payer" placeholder="ТОО «…»" required></label>
-      <label>Сумма, ₸<input type="number" name="amount" min="1" step="0.01" inputmode="decimal" required></label>
-      <label class="wide">Назначение платежа<input type="text" name="purpose" placeholder="Оплата по заказу клиента № 0010-001427 …"></label>
-      <div class="fn-payform-acts"><button type="submit" class="adj-btn primary">Добавить оплату</button><button type="button" class="adj-btn" id="payFormCancel">Отмена</button></div>
-    </form>
+      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payPdfBtn" title="PDF «Выписка по лицевому счету» из Forte Business">Загрузить выписку Forte</button><input type="file" id="payPdfFile" accept="application/pdf,.pdf" hidden><span class="fn-upd" id="finUpd"></span></div>
     <div id="finStats"></div>
     <div class="sv-card" id="stockValueCard">
       <div class="sv-head">
@@ -6125,10 +6118,7 @@
   document.getElementById("finSearch").addEventListener("input", e => { finQuery = e.target.value; if(finView) finRender(); });
   document.getElementById("finShipF").addEventListener("change", e => { finShipFilter = e.target.value; if(finView) finRender(); });
   document.getElementById("finPayF").addEventListener("change", e => { finPayFilter = e.target.value; if(finView) finRender(); });
-  document.getElementById("payAddBtn").addEventListener("click", () => {
-    const f = document.getElementById("payForm"); f.hidden = !f.hidden;
-    if(!f.hidden){ const d = new Date(); f.date.value = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; f.payer.focus(); }
-  });
+
   // Выписка ForteBank (PDF «Выписка по лицевому счету»): pages — [[{str, x, y}]] (y сверху вниз, единицы PDF).
   // Колонки стоят на фиксированных местах; запись начинается с порядкового номера в левой колонке.
   function forteParse(pages){
@@ -6219,17 +6209,7 @@
     }catch(err){ showToast({title: "Выписка не загрузилась", body: err.message, kind: "warn"}); }
     finally{ btn.disabled = false; btn.textContent = "Загрузить выписку Forte"; }
   });
-  document.getElementById("payFormCancel").addEventListener("click", () => { const f = document.getElementById("payForm"); f.reset(); f.hidden = true; });
-  document.getElementById("payForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const f = e.target, btn = f.querySelector("[type=submit]");
-    const body = {date: f.date.value.trim(), payer: f.payer.value.trim(), amount: Number(f.amount.value), purpose: f.purpose.value.trim()};
-    if(!/^\d{2}\.\d{2}\.\d{4}$/.test(body.date)){ showToast({title: "Дата в формате дд.мм.гггг", kind: "warn"}); return; }
-    btn.disabled = true;
-    try{ await api("payAdd", body); showToast({title: `Оплата ${fmtNum(body.amount)} ₸ добавлена`}); f.reset(); f.hidden = true; await finLoad(); }
-    catch(err){ showToast({title: "Не удалось добавить оплату", body: err.message, kind: "warn"}); }
-    finally{ btn.disabled = false; }
-  });
+
   document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
   // телефон: поиск заказа над системным списком
