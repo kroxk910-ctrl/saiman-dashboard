@@ -1081,6 +1081,8 @@
     #requestsTableHost tbody tr, #unrealizedTableHost tbody tr{
       grid-template-columns:auto 1fr auto;
       grid-template-areas:"id mgr date" "items items items" "status status status" "comment comment comment" "act act act";}
+    #requestsTableHost tbody tr:has(.mgr-pick){grid-template-areas:"id . date" "mgr mgr mgr" "items items items" "status status status" "comment comment comment" "act act act";}
+    #requestsTableHost tbody tr:has(.mgr-pick) .mgr-pick{max-width:100% !important; width:100%; margin:4px 0 2px;}
     #requestsTableHost td:nth-child(1), #unrealizedTableHost td:nth-child(1){grid-area:id; font-size:16px;}
     #requestsTableHost td:nth-child(2), #unrealizedTableHost td:nth-child(2){grid-area:items; padding:4px 0 2px !important;}
     #requestsTableHost td:nth-child(3), #unrealizedTableHost td:nth-child(3){grid-area:status;}
@@ -1635,7 +1637,7 @@
   @media (max-width:760px){
     :root.theme-dark .table-wrap tbody tr{padding:14px 18px !important;}
     :root.theme-dark .table-wrap :is(th, td):first-child, :root.theme-dark .table-wrap :is(th, td):last-child{padding-left:0; padding-right:0;}
-    :root.theme-dark .mgr-pick{max-width:58vw;}
+:root.theme-dark .mgr-pick{max-width:44vw;}
   }
 
   /* газ: размеры — подпись над числом, таблицы — ровные колонки */
@@ -1715,7 +1717,7 @@
   :root.theme-dark .mgr-pick{height:36px; line-height:34px;}
 
   :root.theme-dark select:is([data-gzpoint], [data-gztype]){width:100% !important; min-width:0; max-width:none;}
-  .gz-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.6fr) 190px 170px 124px;}
+  @media (min-width:761px){ .gz-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.6fr) 190px 170px 124px;} }
   @media (max-width:760px){ :root.theme-dark .gz-sizes{gap:6px;} :root.theme-dark .gz-size{padding:8px 8px 8px 10px;} :root.theme-dark .gz-size .q{font-size:17px;} :root.theme-dark select:is([data-gzpoint], [data-gztype]){min-width:0; flex:1;} }
 
   /* ===== палитры фона: «Фон» — характер (свет, сетка, пятна), «Цвет» — оттенок (--bgc) ===== */
@@ -1841,6 +1843,27 @@
 
   /* прокручиваемые панели (таблицы, капсула разделов, окна) — кромка рамкой, а не наложением: наложение уезжало при прокрутке и резало содержимое */
   :root.theme-dark :is(.table-wrap, .tabs, .modal-box){border:1px solid rgba(255,255,255,0.10) !important; border-top-color:rgba(255,255,255,0.26) !important; border-left-color:rgba(255,255,255,0.16) !important;}
+
+  /* ===== телефон (сайт, не приложение): только нужное, без пояснений и второстепенных кнопок ===== */
+  @media (max-width:760px){
+    html:not(.app) .snap-formula,
+    html:not(.app) :is(.view-note, .adj-note, .hidden-panel-note, .fn-upd, .gz-hint),
+    html:not(.app) .stats,
+    html:not(.app) .user-pill,
+    html:not(.app) #refreshBtn,
+    html:not(.app) #uploadStockBtn,
+    html:not(.app) #gzXlsBtn, html:not(.app) .gz-xls,
+    html:not(.app) #view-gas .gz-moves .gz-scroll,
+    html:not(.app) #view-finance :is(#finShipF, #finPayF, #finSortSel, #finUpd),
+    html:not(.app) #view-finance .fn-hdr{display:none !important;}
+    html:not(.app) .brand{gap:8px;}
+    html:not(.app) .snapshot-bar{font-size:13px; margin-bottom:8px;}
+    /* комментарий в заявках — не больше двух строк */
+
+    /* фильтры — одной лентой с прокруткой, без переноса */
+    html:not(.app) .filters{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
+    html:not(.app) .filters::-webkit-scrollbar{display:none;}
+  }
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
@@ -2857,7 +2880,7 @@
       return;
     }
     const stale = snapshot.key && snapshot.key < todayKey();
-    bar.innerHTML = `<span>Остатки из 1С на <span class="snap-date">${esc(snapshot.disp)}</span> · доступно = остаток − заявки в работе − отгружено + приходы без накладной ± корректировки <span title="Заявки, по которым реализация проведена раньше этой выгрузки, уже вычтены самой 1С — второй раз не вычитаем" style="cursor:help; border-bottom:1px dotted var(--ink-faint)">(без двойного вычета)</span></span>`
+    bar.innerHTML = `<span>Остатки из 1С на <span class="snap-date">${esc(snapshot.disp)}</span><span class="snap-formula"> · доступно = остаток − заявки в работе − отгружено + приходы без накладной ± корректировки <span title="Заявки, по которым реализация проведена раньше этой выгрузки, уже вычтены самой 1С — второй раз не вычитаем" style="cursor:help; border-bottom:1px dotted var(--ink-faint)">(без двойного вычета)</span></span></span>`
       + (stale ? `<span class="snap-warn">Сегодня остатки ещё не загружали</span>` : "")
       + (opsError ? `<span class="snap-warn">Заявки не загрузились — остаток показан без учёта заявок и посадок</span>` : "");
   }
