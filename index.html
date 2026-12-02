@@ -3171,7 +3171,8 @@
   const reqNo = req => req.tmp ? `<span class="req-saving" title="Сохраняется — номер появится через пару секунд">…</span>` : `№${req.id}`;
   function requestActions(req){
     if(!currentUser || req.tmp) return [];
-    if(isLocked(req)) return [];
+    // отгружено без реализации — заморожено; только админ может отменить (например, отгрузили уже отменённую заявку)
+    if(isLocked(req)) return isAdmin() ? [{type:"status", status:ST_CANCELLED, label:"Отменить заявку", danger:true}] : [];
     const factory = req.type === TYPE_FACTORY;
     const shipped = req.status === ST_SHIPPED || req.status === ST_DIRECT;
     if(isWarehouse()){
@@ -3256,7 +3257,7 @@
       html += `<tr class="${req.status === ST_CANCELLED ? 'old-row' : ''}">
         <td class="req-id">${reqNo(req)}${canEditReq(req) ? `<button type="button" class="req-edit" data-edit="${req.id}" title="Изменить количество">${IC.pencil}</button>` : ""}</td>
         <td><div class="req-items">${req.lines.map(lineHtml).join("")}</div></td>
-        <td>${badge}${isUnrealized(req) ? `<span class="real-tag">без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${isLocked(req) ? `<div class="req-meta">${IC.lock} изменить или удалить можно после реализации</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">по 1С</span>` : ""}</div>` : ""}</td>
+        <td>${badge}${isUnrealized(req) ? `<span class="real-tag">без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${isLocked(req) ? `<div class="req-meta">${IC.lock} ${isAdmin() ? "заморожена до реализации — вы можете её отменить" : "изменить или удалить можно после реализации"}</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">по 1С</span>` : ""}</div>` : ""}</td>
         <td>${mgrCell(req)}</td>
         <td>${esc(req.date)}</td>
         <td>${esc(req.comment) || `<span class="dash">—</span>`}</td>
