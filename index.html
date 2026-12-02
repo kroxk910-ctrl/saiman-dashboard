@@ -2201,8 +2201,8 @@
 
   <!-- ============ FINANCE VIEW (админ и руководитель, вход по коду из Telegram) ============ -->
   <section class="view" id="view-finance">
-    <div class="fn-head"><h2>Вал по реализациям</h2><select id="finMonthSel" aria-label="Месяц"></select>
-      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payPdfBtn" title="PDF-выписка Forte Business или Kaspi Pay («Детальная информация по операциям»)">Загрузить выписку</button><input type="file" id="payPdfFile" accept="application/pdf,.pdf" hidden><span class="fn-upd" id="finUpd"></span></div>
+    <div class="fn-head"><h2>Продажи и прибыль</h2><select id="finMonthSel" aria-label="Месяц"></select>
+      <button type="button" class="adj-btn" id="payPdfBtn" title="PDF-выписка Forte Business или Kaspi Pay («Детальная информация по операциям»)">Загрузить выписку</button><input type="file" id="payPdfFile" accept="application/pdf,.pdf" hidden><span class="fn-upd" id="finUpd"></span><button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button></div>
     <div id="finStats"></div>
     <div class="sv-card" id="stockValueCard">
       <div class="sv-head">
@@ -2239,7 +2239,7 @@
       </select>
       <span class="row-count" id="finCount"></span>
     </div>
-    <div id="finHost"><div class="state-box"><div class="spinner"></div><div class="big">Считаем вал…</div></div></div>
+    <div id="finHost"><div class="state-box"><div class="spinner"></div><div class="big">Считаем продажи…</div></div></div>
   </section>
 
   <!-- ============ PRICELIST VIEW ============ -->
@@ -6027,7 +6027,7 @@
   }
   async function finLoad(){
     const host = document.getElementById("finHost");
-    if(!finView) host.innerHTML = `<div class="state-box"><div class="spinner"></div><div class="big">Считаем вал…</div></div>`;
+    if(!finView) host.innerHTML = `<div class="state-box"><div class="spinner"></div><div class="big">Считаем продажи…</div></div>`;
     try{
       finView = await api("finMargin", finMonthPick ? {month: finMonthPick} : {});
       finMonthPick = finView.month;
