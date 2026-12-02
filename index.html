@@ -773,6 +773,7 @@
   }
   .ok-btn:hover{filter:brightness(1.2);}
   .ok-btn:disabled{opacity:.5; cursor:default;}
+  :root.theme-dark .ok-btn{color:#eef3f7; font-weight:600;} :root.theme-dark .ok-btn::first-letter{color:var(--ok);}
   [hidden]{display:none !important;}
   .role-tag{display:none;}   /* роль возле имени не показываем (права от неё всё равно зависят) */
   .badge.ready{background:var(--accent-dim); color:var(--accent);}
@@ -1591,15 +1592,15 @@
   :root.theme-dark .table-wrap td, :root.theme-dark .table-wrap th{border-color:rgba(255,255,255,0.07);}
   :root.theme-dark .table-wrap tbody tr:nth-child(even){background-color:rgba(255,255,255,0.015);}
   /* кнопки, поля, чипы — капли */
-  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .topbar button:not(.tab-btn)){
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .ok-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn, .topbar button:not(.tab-btn)){
     background:linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.035));
     border:1px solid rgba(255,255,255,0.18); border-radius:999px; color:#eef3f7;
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.40), inset 0 -1px 0 rgba(0,0,0,0.25), 0 6px 16px -8px rgba(0,0,0,0.6);
     backdrop-filter:blur(16px) saturate(180%); -webkit-backdrop-filter:blur(16px) saturate(180%);
     transition:background .25s, border-color .2s, transform .35s cubic-bezier(.2,.9,.25,1.3), box-shadow .25s;
   }
-  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn):hover{background:linear-gradient(180deg, rgba(255,255,255,0.20), rgba(255,255,255,0.08)); transform:translateY(-1px);}
-  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn):active{transform:scale(.96); transition-duration:.1s;}
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .ok-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn):hover{background:linear-gradient(180deg, rgba(255,255,255,0.20), rgba(255,255,255,0.08)); transform:translateY(-1px);}
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .ok-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn):active{transform:scale(.96); transition-duration:.1s;}
   :root.theme-dark .filter-chip.active{background:linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0.12)); color:#fff; border-color:rgba(255,255,255,0.30);}
   :root.theme-dark :is(.new-order-btn, .modal-btn.submit, .gz-btn:not(.gz-xls)){background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 75%, white), var(--accent)); border-color:rgba(255,255,255,0.35); color:#fff;
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.55), 0 8px 22px -8px color-mix(in srgb, var(--accent) 60%, transparent);}
@@ -1629,7 +1630,7 @@
   :root.theme-dark .table-wrap :is(th, td):last-child{padding-right:22px;}
   :root.theme-dark .table-wrap :is(th, td){padding-top:11px; padding-bottom:11px;}
   :root.theme-dark .table-wrap td .req-edit + *, :root.theme-dark .table-wrap td.req-id{white-space:nowrap;}
-  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn){padding-left:14px; padding-right:14px;}
+  :root.theme-dark :is(.filter-chip, .new-order-btn, .small-btn, .ok-btn, .adj-btn, .gz-btn, .retry-btn, .modal-btn){padding-left:14px; padding-right:14px;}
   :root.theme-dark .search-box input{padding-left:40px; padding-right:14px;}
   :root.theme-dark :is(.an-select, .gz-head select, .mgr-pick){padding:7px 32px 7px 14px; border-radius:999px;}
   :root.theme-dark :is(.gz-head select, .mgr-pick){background:linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.035)); border:1px solid rgba(255,255,255,0.18); color:#eef3f7;
