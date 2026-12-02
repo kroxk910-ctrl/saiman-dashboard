@@ -1709,6 +1709,7 @@
   .fn-flow{margin-top:12px; padding-top:10px; border-top:1px solid var(--line-soft); display:grid; gap:6px;}
   .fn-flow > div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13.5px; color:var(--ink-soft, var(--ink-faint));}
   .fn-flow > div.pt{font-size:12.5px; padding-left:12px; margin-top:-3px;} .fn-flow > div.pt b{font-weight:500; color:var(--ink-faint);}
+  .fn-diff{color:var(--danger); font-weight:600;}
   .fn-flow small{font-size:11.5px; color:var(--ink-faint);}
   .fn-flow b{font-weight:600; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;} .fn-flow b.in{color:var(--ok);}
   .gsel-empty{padding:12px; color:var(--ink-faint); font-size:13.5px;}
@@ -5931,8 +5932,11 @@
   }
   const finFullNo = no => /^\d+-\d+$/.test(no) ? no.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-") : no;
   function finWaitingHtml(v){
-    if(!(v.pay && v.pay.waiting.length)) return "";
-    return `<div class="fn-payblock bad"><div class="fn-payblock-h">Оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
+    const kw = (v.pay && v.pay.kaspiWaiting) || [];
+    const kh = kw.length ? `<div class="fn-payblock bad"><div class="fn-payblock-h">Каспи: деньги за день пришли, а реализации на эту сумму в 1С ещё нет</div>
+      ${kw.map(g => `<div class="fn-payrow"><span>${esc(g.date)}</span><span class="n">${finMoney(g.sum)}</span><span class="fn-payw"><b>${esc(g.point)}</b> · оплат по Каспи: ${g.count}${g.back ? ` · возвраты ${finMoney(g.back)}` : ""}</span><span class="fn-payhow">${g.near ? `<span class="fn-diff">заказ ${esc(g.near.no)} на ${finMoney(g.near.sale)} · расхождение ${finMoney(Math.abs(g.near.diff))}</span>` : "реализации нет"}</span><span></span></div>`).join("")}</div>` : "";
+    if(!(v.pay && v.pay.waiting.length)) return kh;
+    return kh + `<div class="fn-payblock bad"><div class="fn-payblock-h">Оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
       ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(finFullNo(w.no))}</b> · ${esc(w.payer)}</span><span class="fn-payhow">${w.pays.length > 1 ? w.pays.length + " платежа" : ""}</span><span></span></div>`).join("")}</div>`;
   }
   function finUnallocHtml(v){
@@ -6083,7 +6087,7 @@
     const hasPay = !!(v.pay && v.pay.count) || !!v.c1;
     const chips = [
       {key: "nopay", label: "Реализация есть, не оплачено", n: hasPay ? v.docs.filter(finNoPay).length : 0, tone: "wait"},
-      {key: "waiting", label: "Оплачено, реализации нет", n: v.pay ? v.pay.waiting.length : 0, tone: "bad"},
+      {key: "waiting", label: "Оплачено, реализации нет", n: v.pay ? v.pay.waiting.length + (v.pay.kaspiWaiting || []).length : 0, tone: "bad"},
       {key: "unalloc", label: "Неразнесённые оплаты", n: v.pay ? v.pay.unallocated.length : 0, tone: "acc"},
       {key: "low", label: `Наценка ниже ${FIN_LOW_MARKUP}%`, n: v.docs.filter(d => finDocLevel(d)).length, tone: "wait"},
       {key: "noprice", label: "Нет закупочной цены", n: v.missing.length, tone: "acc"}
