@@ -729,8 +729,8 @@
   /* ===== v2: склад, роли, заявки, посадки ===== */
   .tab-btn .count.alert{background:var(--danger-bg); color:var(--danger);}
   .real-tag{
-    display:inline-block; margin-left:6px; font-size:13px; font-weight:600;
-    color:var(--danger); background:var(--danger-bg); padding:2px 7px; border-radius:5px; white-space:nowrap;
+    display:inline-block; margin-left:6px; font-size:12px; font-weight:600; vertical-align:middle;
+    color:var(--danger); background:var(--danger-bg); padding:2px 9px; border-radius:999px; white-space:nowrap;
   }
   .view-note{font-size:14px; color:var(--ink-faint); margin:0 0 12px;}
   .refresh-btn.tg-on{border-color:var(--ok); color:var(--ok);}
@@ -859,7 +859,8 @@
   .req-items{display:flex; flex-direction:column; gap:3px;}
   .req-item{font-family:var(--mono); font-size:14px; color:var(--accent);}
   .req-item .q{color:var(--ink-dim);}
-  .req-meta{font-size:13px; color:var(--ink-faint); margin-top:4px;}
+  .req-meta{font-size:13px; color:var(--ink-faint); margin-top:4px; line-height:1.35;}
+  .req-meta.lock{display:inline-flex; align-items:center; gap:4px; cursor:help;} .req-meta.lock .ic{width:13px; height:13px; flex:none;}
   tr.old-row td{opacity:.5;}
   .rev-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; font-size:15px; color:var(--ink-dim);}
   .rev-head b{color:var(--ink);}
@@ -3261,7 +3262,7 @@
       html += `<tr class="${req.status === ST_CANCELLED ? 'old-row' : ''}">
         <td class="req-id">${reqNo(req)}${canEditReq(req) ? `<button type="button" class="req-edit" data-edit="${req.id}" title="Изменить количество">${IC.pencil}</button>` : ""}</td>
         <td><div class="req-items">${req.lines.map(lineHtml).join("")}</div></td>
-        <td>${badge}${isUnrealized(req) ? `<span class="real-tag">без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${isLocked(req) ? `<div class="req-meta">${IC.lock} ${isAdmin() ? "заморожена до реализации — вы можете её отменить" : "изменить или удалить можно после реализации"}</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">по 1С</span>` : ""}</div>` : ""}</td>
+        <td>${badge}${isUnrealized(req) ? `<span class="real-tag"${isLocked(req) ? ` title="${isAdmin() ? "Отгружена без реализации — изменить можно после реализации, отменить вы можете через статус" : "Отгружена без реализации — изменить или удалить можно после реализации"}"` : ""}>без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">по 1С</span>` : ""}</div>` : ""}</td>
         <td>${mgrCell(req)}</td>
         <td>${esc(req.date)}</td>
         <td>${esc(req.comment) || `<span class="dash">—</span>`}</td>
