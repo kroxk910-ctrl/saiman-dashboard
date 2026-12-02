@@ -6039,7 +6039,8 @@
     const k = finPayKind(d), paid = Number(d.paid) || 0;
     if(d.pay1c){
       const nb = finNot1c(d) ? `<small class="warn" title="Деньги пришли по выписке банка, бухгалтерия ещё не провела оплату в 1С">в 1С не проведено</small>` : "";
-      if(k === "paid") return `<span class="fn-ship ok" title="${nb ? "Оплачен по выписке банка" : "По 1С долга по заказу нет"}">Оплачен${nb || "<small>по 1С</small>"}</span>`;
+      const bank = d.pays && d.pays.length ? `<small>Forte ${esc(d.pays[d.pays.length - 1].date)}</small>` : "";
+      if(k === "paid") return `<span class="fn-ship ok" title="${nb ? "Оплачен по выписке банка" : "По 1С долга по заказу нет"}">Оплачен${nb ? bank + nb : "<small>по 1С</small>"}</span>`;
       return `<span class="fn-ship ${k === "part" ? "wait" : "none"}" title="Остаток долга по заказу">${k === "part" ? "Частично" : "не оплачен"}<small>долг ${finMoney(finDebt(d))}</small>${nb}</span>`;
     }
     if(!(v.pay && v.pay.count)) return `<span class="fn-ship none" title="Оплат ещё не загружали">—</span>`;
@@ -6116,7 +6117,11 @@
   // Отгрузка со склада: статус заявки, созданной по реализации 1С
   function finShipCell(d){
     const sh = d.ship;
-    if(!d.real) return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации">—</span>`;
+    if(!d.real){
+      // реализации ещё нет: юрлицо или оплата на расчётный счёт — отгрузка всегда с основного склада
+      if((d.pays && d.pays.length) || !/физическ/i.test(String(d.client || ""))) return `<span class="fn-ship" title="В 1С ещё нет реализации; заказ юрлица / оплата на расчётный счёт — отгрузка с основного склада">Основной склад<small>ждёт реализации</small></span>`;
+      return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации">—</span>`;
+    }
     if(!sh || sh.noReq) return `<span class="fn-ship none" title="Реализация была до автозаявок — склад её не отмечал">заявки нет</span>`;
     if(sh.point) return `<span class="fn-ship ok" title="Газ: закреплено за точкой — отгружено с неё">Отгружена<small>${esc(sh.point)}</small></span>`;
     const cls = sh.shipped ? "ok" : sh.status === "Отменена" ? "bad" : "wait";
