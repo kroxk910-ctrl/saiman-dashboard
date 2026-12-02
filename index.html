@@ -4037,7 +4037,7 @@
     const d = new Date(), opts = [];
     for(let i = 0; i < 12; i++){
       const y = d.getFullYear(), m = d.getMonth();
-      opts.push(`<option value="${y}-${String(m+1).padStart(2,"0")}">${GAS_MONTHS[m]} ${y}</option>`);
+      opts.push(`<option value="${y}-${String(m+1).padStart(2,"0")}">${GAS_MONTHS[m].charAt(0).toUpperCase() + GAS_MONTHS[m].slice(1)} ${y}</option>`);
       d.setDate(1); d.setMonth(m - 1);
     }
     sel.innerHTML = opts.join("");
@@ -6083,6 +6083,7 @@
   const finPct = x => (Math.round(x * 10) / 10).toLocaleString("ru-RU") + "%";
   const finDocLevel = d => { if(d.missing) return ""; const m = finMarkup(d.margin, d.cost); return m == null ? "" : m < 0 ? "loss" : m < FIN_LOW_MARKUP ? "low" : ""; };
   const finMonthName = m => { const x = /^(\d{4})-(\d\d)$/.exec(m || ""); return x ? `${GAS_MONTHS[Number(x[2]) - 1]} ${x[1]}` : m; };
+  const finMonthTitle = m => { const t = finMonthName(m); return t.charAt(0).toUpperCase() + t.slice(1); };   // для списков: «Декабрь 2026»
   const finMoney = n => n == null ? "—" : fmtNum(Math.round(n)) + " ₸";
   async function finOpen(){
     if(!seesAnalytics()) return;
@@ -6157,7 +6158,7 @@
     if(!v) return;
     const sel = document.getElementById("finMonthSel");
     const months = v.months.includes(v.month) ? v.months : [v.month].concat(v.months);
-    sel.innerHTML = months.map(m => `<option value="${m}"${m === v.month ? " selected" : ""}>${esc(finMonthName(m))}</option>`).join("");
+    sel.innerHTML = months.map(m => `<option value="${m}"${m === v.month ? " selected" : ""}>${esc(finMonthTitle(m))}</option>`).join("");
     document.getElementById("finUpd").textContent = [v.loadedAt ? "продажи из 1С на " + v.loadedAt : "", v.c1 && v.c1.loadedAt ? "расчёты на " + v.c1.loadedAt : ""].filter(Boolean).join(" · ");
     const t = v.total;
     const stats = `<div class="fn-stats">
@@ -7092,10 +7093,11 @@
     if(!fine) return;
     let menu = null, cur = null, act = -1, btns = [], find = null;
     const FIND_MIN = 12;   // в списках длиннее — поле поиска сверху
-    const close = () => { if(menu){ menu.remove(); menu = null; } if(cur){ cur.focus({preventScroll:true}); } cur = null; act = -1; };
-    const pick = (sel, i) => {
+    // фокус возвращаем только при работе с клавиатуры — после выбора мышью рамка фокуса не нужна
+    const close = kb => { if(menu){ menu.remove(); menu = null; } if(cur){ if(kb) cur.focus({preventScroll:true}); else cur.blur(); } cur = null; act = -1; };
+    const pick = (sel, i, kb) => {
       if(sel.selectedIndex !== i){ sel.selectedIndex = i; sel.dispatchEvent(new Event("input", {bubbles:true})); sel.dispatchEvent(new Event("change", {bubbles:true})); }
-      close();
+      close(kb);
     };
     const mark = () => { if(!menu) return; btns.forEach((b, i) => b.classList.toggle("act", i === act)); const b = btns[act]; if(b) b.scrollIntoView({block:"nearest"}); };
     const shown = i => btns[i] && !btns[i].hidden && !btns[i].disabled;
@@ -7126,7 +7128,7 @@
       [...sel.options].forEach((o, i) => {
         const b = document.createElement("button"); b.type = "button"; b.className = "gsel-opt" + (i === sel.selectedIndex ? " sel" : "") + (!o.value && i === 0 ? " ph" : "");
         b.textContent = o.textContent; b.disabled = o.disabled; b.setAttribute("role", "option");
-        b.addEventListener("click", () => pick(sel, i));
+        b.addEventListener("click", () => pick(sel, i, false));
         menu.appendChild(b); btns.push(b);
       });
       document.body.appendChild(menu);
@@ -7139,21 +7141,21 @@
     }
     document.addEventListener("mousedown", e => {
       const sel = e.target.closest && e.target.closest("select");
-      if(sel && !sel.multiple && !(sel.size > 1) && !sel.disabled){ e.preventDefault(); if(cur === sel && menu){ close(); } else { sel.focus({preventScroll:true}); open(sel); } return; }
-      if(menu && !menu.contains(e.target)) close();
+      if(sel && !sel.multiple && !(sel.size > 1) && !sel.disabled){ e.preventDefault(); if(cur === sel && menu){ close(false); } else { open(sel); } return; }
+      if(menu && !menu.contains(e.target)) close(false);
     }, true);
     document.addEventListener("keydown", e => {
       if(!menu || !cur) return;
       const n = cur.options.length;
       const typing = find && e.target === find;
-      if(e.key === "Escape"){ e.preventDefault(); close(); }
+      if(e.key === "Escape"){ e.preventDefault(); close(true); }
       else if(e.key === "ArrowDown"){ e.preventDefault(); let i = act; do{ i++; }while(i < n && !shown(i)); if(i < n) act = i; mark(); }
       else if(e.key === "ArrowUp"){ e.preventDefault(); let i = act; do{ i--; }while(i >= 0 && !shown(i)); if(i >= 0) act = i; mark(); }
-      else if(e.key === "Enter" || (e.key === " " && !typing)){ e.preventDefault(); if(act >= 0 && shown(act)) pick(cur, act); }
-      else if(e.key === "Tab") close();
+      else if(e.key === "Enter" || (e.key === " " && !typing)){ e.preventDefault(); if(act >= 0 && shown(act)) pick(cur, act, true); }
+      else if(e.key === "Tab") close(false);
     }, true);
-    addEventListener("resize", () => close());
-    addEventListener("scroll", e => { if(menu && !menu.contains(e.target)) close(); }, true);
+    addEventListener("resize", () => close(false));
+    addEventListener("scroll", e => { if(menu && !menu.contains(e.target)) close(false); }, true);
   })();
   // капсула разделов: активная вкладка всегда видна (на узком экране капсула прокручивается)
   (function(){ const t = document.querySelector(".tabs"); if(!t) return;
