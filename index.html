@@ -6808,7 +6808,7 @@
     document.querySelectorAll("[data-analytics-tab]").forEach(el => { el.hidden = !seesAnalyticsTab(); });
     document.getElementById("stockValueCard").style.display = seesAnalytics() ? "" : "none";   // закупочные цены видят только админ и руководитель
     document.getElementById("newReceiptBtn").hidden = true;   // раздел «Приходы» убран
-    document.getElementById("uploadStockBtn").hidden = !isAdmin();
+    // кнопка «Загрузить из 1С» не показывается: остатки приходят из 1С письмом
     let cachedData = null;
     if(!freshPayload){ try{ cachedData = JSON.parse(sessionStorage.getItem(PAYLOAD_KEY) || "null"); }catch(e){ cachedData = null; } }
     if(!freshPayload && !(cachedData && Array.isArray(cachedData.stock))) cachedData = readLast();   // новое открытие — последние данные с этого компьютера
