@@ -30,6 +30,7 @@
     if(mq){ try{ mq.addEventListener("change", sync); }catch(e){ try{ mq.addListener(sync); }catch(_){} } } })();
 </script>
 <style>
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   :root{
     --bg: #0f1214;
     --panel: #161a1d;
@@ -700,7 +701,7 @@
     th, td{padding:7px 9px !important; white-space:nowrap;}
     table{min-width:620px;}
     #stockTableHost table, #pricelistTableHost table{min-width:0;}
-    #view-stock .table-wrap, #view-pricelist .table-wrap{overflow-x:visible;}
+    #view-stock .table-wrap, #view-pricelist .table-wrap{overflow-x:auto;}
     :is(#stockTableHost, #pricelistTableHost) th{white-space:normal !important; line-height:1.25;}
     :is(#stockTableHost, #pricelistTableHost) table{width:100%; table-layout:auto;}
     :is(#stockTableHost, #pricelistTableHost) td.num, :is(#stockTableHost, #pricelistTableHost) th.num{width:1%;}
@@ -1803,7 +1804,7 @@
       0 26px 60px -26px rgba(0,0,0,0.85) !important;
     backdrop-filter:var(--glass-blur) !important; -webkit-backdrop-filter:var(--glass-blur) !important;}
   /* кромка: светлая сверху-слева, гаснет к середине, снова чуть светится снизу-справа — как торец стекла */
-  :is(:root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .sec-tile, .home-act, .tabs, .modal-box), :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .fn-payblock), :root.theme-dark body > .state-box)::after{content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; z-index:2;
+  :is(:root.theme-dark :is(.stats, .an-card, .gz-card, .gz-pin, .sv-card, .sec-tile, .home-act), :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .fn-payblock), :root.theme-dark body > .state-box)::after{content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; z-index:2;
     background:linear-gradient(140deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.14) 22%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.06) 75%, rgba(255,255,255,0.28) 100%);
     -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
     mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);}
@@ -1837,6 +1838,9 @@
     :root.theme-dark .table-wrap :is(th, td):last-child{padding-right:12px;}
     :root.theme-dark :is(.table-wrap, .gz-card, .an-card, .sv-card, .stats){border-radius:18px;}
   }
+
+  /* прокручиваемые панели (таблицы, капсула разделов, окна) — кромка рамкой, а не наложением: наложение уезжало при прокрутке и резало содержимое */
+  :root.theme-dark :is(.table-wrap, .tabs, .modal-box){border:1px solid rgba(255,255,255,0.10) !important; border-top-color:rgba(255,255,255,0.26) !important; border-left-color:rgba(255,255,255,0.16) !important;}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
