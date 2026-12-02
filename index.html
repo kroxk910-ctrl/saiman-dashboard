@@ -773,7 +773,7 @@
   }
   .ok-btn:hover{filter:brightness(1.2);}
   .ok-btn:disabled{opacity:.5; cursor:default;}
-  :root.theme-dark .ok-btn{color:#eef3f7; font-weight:600;} :root.theme-dark .ok-btn::first-letter{color:var(--ok);}
+  :root.theme-dark .ok-btn{color:#eef3f7; font-weight:600;} :root.theme-dark .ok-btn .ic{color:var(--ok);}
   [hidden]{display:none !important;}
   .role-tag{display:none;}   /* роль возле имени не показываем (права от неё всё равно зависят) */
   .badge.ready{background:var(--accent-dim); color:var(--accent);}
@@ -1699,7 +1699,9 @@
     padding:9px 12px; border-radius:10px; cursor:pointer; white-space:nowrap;}
   .gsel-opt:hover, .gsel-opt.act{background:rgba(255,255,255,0.10);}
   :root:not(.theme-dark) .gsel-opt:hover, :root:not(.theme-dark) .gsel-opt.act{background:#eef1f4;}
-  .gsel-opt.sel{font-weight:600;} .gsel-opt.sel::after{content:"✓"; margin-left:auto; color:var(--accent); padding-left:12px;}
+  .gsel-opt.sel{font-weight:600;} .gsel-opt.sel::after{content:""; flex:none; width:16px; height:16px; margin-left:auto; padding-left:0; background-color:var(--accent);
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/contain no-repeat;}
   .gsel-opt.ph{color:var(--ink-faint);}
   .gsel-opt[disabled]{opacity:.45; cursor:default;} .gsel-opt[hidden]{display:none;}
   .gsel-find{position:sticky; top:-6px; z-index:1; display:block; width:calc(100% + 12px); box-sizing:border-box; margin:-6px -6px 6px; padding:11px 12px; border:0; border-bottom:1px solid rgba(255,255,255,0.12);
@@ -2528,7 +2530,7 @@
     }catch(e){ return null; }
     finally{ clearTimeout(tm); }
   }
-  const IC = {"bell": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6\"/><path d=\"M9 17v1a3 3 0 0 0 6 0v-1\"/></svg>", "pencil": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4\"/><path d=\"M13.5 6.5l4 4\"/></svg>", "palette": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8c0 1.06-.47 2.08-1.32 2.83c-.84.75-1.99 1.17-3.18 1.17H14a2 2 0 0 0-1 3.75A1.3 1.3 0 0 1 12 21\"/><circle cx=\"7.5\" cy=\"10.5\" r=\".9\"/><circle cx=\"12\" cy=\"7.5\" r=\".9\"/><circle cx=\"16.5\" cy=\"10.5\" r=\".9\"/></svg>", "eyeoff": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.6 10.6a2 2 0 0 0 2.8 2.8\"/><path d=\"M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9\"/><path d=\"M3 3l18 18\"/></svg>", "eye": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0\"/><path d=\"M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6\"/></svg>", "upload": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/><path d=\"M7 9l5-5l5 5\"/><path d=\"M12 4v12\"/></svg>", "clipboard": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><path d=\"M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2\"/><path d=\"M9 12h6M9 16h4\"/></svg>", "file": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/><path d=\"M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2\"/><path d=\"M9 13h6M9 17h4\"/></svg>", "puzzle": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1\"/></svg>", "tag": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0\"/><path d=\"M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3\"/></svg>", "lock": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/></svg>", "alert": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 9v4\"/><path d=\"M10.36 3.6L2.3 17.2A1.9 1.9 0 0 0 3.95 20h16.1a1.9 1.9 0 0 0 1.64-2.8L13.64 3.6a1.9 1.9 0 0 0-3.28 0\"/><path d=\"M12 16h.01\"/></svg>"};
+  const IC = {"check": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 12l5 5L20 7\"/></svg>", "bell": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6\"/><path d=\"M9 17v1a3 3 0 0 0 6 0v-1\"/></svg>", "pencil": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4\"/><path d=\"M13.5 6.5l4 4\"/></svg>", "palette": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8c0 1.06-.47 2.08-1.32 2.83c-.84.75-1.99 1.17-3.18 1.17H14a2 2 0 0 0-1 3.75A1.3 1.3 0 0 1 12 21\"/><circle cx=\"7.5\" cy=\"10.5\" r=\".9\"/><circle cx=\"12\" cy=\"7.5\" r=\".9\"/><circle cx=\"16.5\" cy=\"10.5\" r=\".9\"/></svg>", "eyeoff": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.6 10.6a2 2 0 0 0 2.8 2.8\"/><path d=\"M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9\"/><path d=\"M3 3l18 18\"/></svg>", "eye": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0\"/><path d=\"M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6\"/></svg>", "upload": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/><path d=\"M7 9l5-5l5 5\"/><path d=\"M12 4v12\"/></svg>", "clipboard": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><path d=\"M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2\"/><path d=\"M9 12h6M9 16h4\"/></svg>", "file": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/><path d=\"M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2\"/><path d=\"M9 13h6M9 17h4\"/></svg>", "puzzle": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1\"/></svg>", "tag": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0\"/><path d=\"M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3\"/></svg>", "lock": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/></svg>", "alert": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 9v4\"/><path d=\"M10.36 3.6L2.3 17.2A1.9 1.9 0 0 0 3.95 20h16.1a1.9 1.9 0 0 0 1.64-2.8L13.64 3.6a1.9 1.9 0 0 0-3.28 0\"/><path d=\"M12 16h.01\"/></svg>"};
   const SESSION_KEY = "qmt_dashboard_user_v2";
   const APP_MODE = !!window.QmtApp || /[?&]app=1\b/.test(location.search);   // открыт в Android-приложении (или ?app=1 для проверки)
   const PAYLOAD_KEY = "qmt_dashboard_payload_v1";
@@ -3546,7 +3548,7 @@
     sub.disabled = true; sub.textContent = "Записываю…";
     try{
       const res = await api("recordDocShipment", {key: d.key, manager, client, comment: document.getElementById("docShipComment").value.trim(), force: docShipForce});
-      showMsg(ok, `Записано: заявка №${res.id}. Обновляю данные…`); sub.textContent = "Готово ✓";
+      showMsg(ok, `Записано: заявка №${res.id}. Обновляю данные…`); sub.textContent = "Готово";
       setTimeout(() => { closeOverlay(document.getElementById("docShipModalOverlay")); syncAll(true); }, 600);
     }catch(e){
       sub.disabled = false;
@@ -3626,7 +3628,7 @@
         <td>${esc(req.manager)}</td>
         <td>${esc(req.date)}</td>
         <td>${esc(req.comment) || `<span class="dash">—</span>`}</td>
-        <td>${isWarehouse() && !req.tmp ? `<button type="button" class="ok-btn" data-real="${req.id}">✓ Реализация проведена</button>` : ""}</td>
+        <td>${isWarehouse() && !req.tmp ? `<button type="button" class="ok-btn" data-real="${req.id}">${IC.check} Реализация проведена</button>` : ""}</td>
       </tr>`;
     });
     html += `</tbody></table>`;
@@ -3715,7 +3717,7 @@
       await api("markRealized", {id: req.id});
       await syncAll(true);
     }catch(err){
-      btn.disabled = false; btn.textContent = "✓ Реализация проведена";
+      btn.disabled = false; btn.innerHTML = IC.check + " Реализация проведена";
       alert("Не удалось отметить реализацию: " + err.message);
     }
   }
@@ -3802,7 +3804,7 @@
         <span class="rev-progress"><span style="width:${rows.length ? Math.round(done / rows.length * 100) : 0}%"></span></span>
         ${staff ? `<button class="new-order-btn" id="revFinishBtn">Завершить ревизию</button>` : ""}${isAdmin() ? `<button class="adj-btn" id="revCancelBtn">Отменить</button>` : ""}`;
     } else {
-      head.innerHTML = `<span><b>Ревизия №${last.id}</b> завершена ${esc(last.finished)} (${esc(last.finishedBy)}) · посчитано ${last.counted}${rows.length - done > 0 ? ` (не посчитано ${rows.length - done})` : ""} · <b>${mism.length ? "расхождений " + mism.length : "всё сошлось ✓"}</b></span>
+      head.innerHTML = `<span><b>Ревизия №${last.id}</b> завершена ${esc(last.finished)} (${esc(last.finishedBy)}) · посчитано ${last.counted}${rows.length - done > 0 ? ` (не посчитано ${rows.length - done})` : ""} · <b>${mism.length ? "расхождений " + mism.length : "всё сошлось${IC.check}"}</b></span>
         ${staff ? `<button class="adj-btn" id="revStartBtn">${IC.clipboard} Начать новую</button>` : ""}`;
     }
     wireRevHead();
@@ -3813,7 +3815,7 @@
     if(term) list = list.filter(r => sfold(r.code).includes(sfold(term)) || sfold(r.name).includes(sfold(term)));
     if(!rev) list = list.slice().sort((a, b) => Math.abs(byKey[normCode(b.key)].diff) - Math.abs(byKey[normCode(a.key)].diff));
     document.getElementById("revRowCount").textContent = `${list.length} из ${rev ? rows.length : counts.length}`;
-    if(!list.length){ host.innerHTML = `<div class="state-box"><div class="big">${revFilter === "todo" ? "Всё посчитано" : revFilter === "diff" ? "Расхождений нет ✓" : "Ничего не найдено"}</div></div>`; return; }
+    if(!list.length){ host.innerHTML = `<div class="state-box"><div class="big">${revFilter === "todo" ? "Всё посчитано" : revFilter === "diff" ? "Расхождений нет${IC.check}" : "Ничего не найдено"}</div></div>`; return; }
     const pairs = revisionPairs(counts);
     const adjDone = key => adjRows.some(a => a.codeKey === key && a.comment.includes(`Ревизия №${last.id}`) && a.status !== "Отменена");
     let html = `<table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Должно быть</th><th class="num">Факт</th><th class="num">Разница</th>${rev ? "" : "<th>Возможная причина</th>"}</tr></thead><tbody>`;
@@ -3829,7 +3831,7 @@
         : (c ? fmtNum(c.fact) : "—");
       let reason = "";
       if(!rev && c && c.diff){
-        const acts = !isAdmin() ? "" : adjDone(k) ? `<span class="adj-status">корректировка внесена ✓</span>`
+        const acts = !isAdmin() ? "" : adjDone(k) ? `<span class="adj-status">корректировка внесена${IC.check}</span>`
           : pairs[k] ? `<button class="adj-btn" data-revadj="regrade" data-code="${esc(r.key)}" data-code2="${esc(pairs[k].code)}" data-qty="${-c.diff}">Пересорт ${esc(r.code || r.name)} → ${esc(pairs[k].code)} × ${-c.diff}</button>
                        <button class="adj-btn" data-revadj="shortage" data-code="${esc(r.key)}" data-qty="${-c.diff}">Недостача × ${-c.diff}</button>`
           : `<button class="adj-btn" data-revadj="${c.diff < 0 ? "shortage" : "surplus"}" data-code="${esc(r.key)}" data-qty="${Math.abs(c.diff)}">${c.diff < 0 ? "Недостача" : "Излишек"} × ${Math.abs(c.diff)}</button>`;
@@ -4749,7 +4751,7 @@
     const btn = document.getElementById("roCopy");
     if(!p.list.length){ btn.textContent = "Нечего копировать"; setTimeout(() => { btn.innerHTML = IC.clipboard + " Скопировать заказ"; }, 1500); return; }
     const text = `Заказ на завод от ${todayStr()}:\n` + p.list.map(x => `${x.shown} — ${x.name} — ${x.order} шт`).join("\n");
-    try{ await navigator.clipboard.writeText(text); btn.textContent = "✓ Скопировано"; }
+    try{ await navigator.clipboard.writeText(text); btn.innerHTML = IC.check + " Скопировано"; }
     catch(e){ window.prompt("Скопируйте заказ:", text); }
     setTimeout(() => { btn.innerHTML = IC.clipboard + " Скопировать заказ"; }, 1500);
   });
@@ -5050,7 +5052,7 @@
     upEls.opts.hidden = true;
     if(rc.skipped){ upEls.prev.innerHTML = `<div class="up-note">Сверка: ${esc(rc.skipped)}.</div>`; return; }
     if(!rc.count){
-      upEls.prev.innerHTML = `<div class="up-sum"><span class="up-chip new">сверка ${esc(rc.from)} → ${esc(rc.to)}: <b>всё сошлось ✓</b></span></div>
+      upEls.prev.innerHTML = `<div class="up-sum"><span class="up-chip new">сверка ${esc(rc.from)} → ${esc(rc.to)}: <b>всё сошлось${IC.check}</b></span></div>
         <div class="up-note">Остатки в 1С совпали с тем, что ожидал дашборд: все заявки и приходы учтены.${rc.fresh ? ` Новые позиции из 1С (${rc.fresh}) в сверку не входят.` : ""}</div>`;
       return;
     }
@@ -5075,7 +5077,7 @@
         const r = await api("uploadSales", {from: mv.period.from, to: mv.period.to,
           rows: mv.sales.map(x => ({date: x.date, doc: x.doc, code: x.code, name: x.name, qty: x.qty})),
           catalog: mv.catalog.map(x => ({code: x.code, name: x.name}))});
-        showMsg(upEls.ok, `✓ Продажи за ${r.from}–${r.to} загружены: ${r.docs} реализаций, ${r.added} строк${r.replaced ? ` (заменено старых: ${r.replaced})` : ""}.`);
+        showMsg(upEls.ok, `Продажи за ${r.from}–${r.to} загружены: ${r.docs} реализаций, ${r.added} строк${r.replaced ? ` (заменено старых: ${r.replaced})` : ""}.`);
         upEls.submit.textContent = "Готово"; stockUpItems = null; syncAll(true);
       }catch(err){ showMsg(upEls.err, err.message); upEls.submit.disabled = false; upEls.submit.textContent = "Загрузить продажи"; }
       return;
@@ -5087,7 +5089,7 @@
       const tm = /^\d{2}:\d{2}$/.test(upEls.time.value) ? " " + upEls.time.value : "";
       const r = await api("uploadStock", {date: `${m[3]}.${m[2]}.${m[1]}${tm}`, addNew: upEls.addNew.checked,
         items: stockUpItems.map(it => ({code: it.code, name: it.name, unit: it.unit, qty: it.qty}))});
-      showMsg(upEls.ok, `✓ Остатки на ${r.date} загружены: изменено ${r.updated}, обнулено ${r.zeroed}, добавлено ${r.added}.`);
+      showMsg(upEls.ok, `Остатки на ${r.date} загружены: изменено ${r.updated}, обнулено ${r.zeroed}, добавлено ${r.added}.`);
       renderRecon(r.recon);
       upEls.submit.textContent = "Готово";
       stockUpItems = null;
@@ -5384,7 +5386,7 @@
       if(mode === "receipt"){
         if(!modemBlocks.length) tail = ` <button type="button" class="adj-btn modem-add">+ добавить ${label}${need ? " × " + need : ""}</button>`;
         else if(need && have < need) tail = ` <span class="bad">— в списке ${have} из ${need}${meters > 1 ? " (на " + meters + " " + metersWord(meters) + ")" : ""}</span> <button type="button" class="adj-btn modem-fix">довести до ${need}</button>`;
-        else tail = ` <span class="ok">— в списке ${have}${need && meters > 1 ? " (на " + meters + " " + metersWord(meters) + ")" : ""} ✓</span>`;
+        else tail = ` <span class="ok">— в списке ${have}${need && meters > 1 ? " (на " + meters + " " + metersWord(meters) + ")" : ""}${IC.check}</span>`;
       }
       box.hidden = false;
       box.innerHTML = `Модем к нему: <b>${label}</b>${ms ? " · " + esc(ms.name) : ""}${tail}`;
@@ -5639,7 +5641,7 @@
       try{
         const res = await cfg.send();
         showMsg(ok, cfg.successText(res));
-        submit.textContent = "Готово ✓";
+        submit.textContent = "Готово";
         setTimeout(()=>{ closeOverlay(overlay); syncAll(true); }, 500);
       }catch(e){
         showMsg(err, e.message);
@@ -5789,7 +5791,7 @@
       const head = `${res.tag}${res.date ? " от " + res.date : ""}: позиций ${res.items.length}`;
       if(res.dup) supStatus(`${IC.alert} По этому счёту приход уже внесён (${res.dup.date}, ${res.dup.who}). Проверьте, не дубль ли.`, "bad");
       else if(miss) supStatus(`${head}, не узнал ${miss} — выберите код у строк ниже (запомню на будущее)`, "bad");
-      else supStatus(`${head} — все узнал ✓ Проверьте и нажмите «Внести приход»`, "ok");
+      else supStatus(`${head} — все узнал — Проверьте и нажмите «Внести приход»`, "ok");
     }catch(err){
       supStatus("Не получилось: " + err.message, "bad");
     }finally{ btn.disabled = false; }
@@ -5873,7 +5875,7 @@
   }
   function svEditPrice(btn){
     const cell = btn.parentNode, d = btn.dataset;
-    cell.innerHTML = `<span class="sv-edit"><input type="text" inputmode="decimal" class="sv-inp" value="${esc(d.price)}" placeholder="${d.manual ? "пусто — по прайсу" : "цена, ₸"}"><button type="button" class="sv-ok" title="Сохранить">✓</button><button type="button" class="sv-no" title="Отмена">✕</button></span>`;
+    cell.innerHTML = `<span class="sv-edit"><input type="text" inputmode="decimal" class="sv-inp" value="${esc(d.price)}" placeholder="${d.manual ? "пусто — по прайсу" : "цена, ₸"}"><button type="button" class="sv-ok" title="Сохранить">${IC.check}</button><button type="button" class="sv-no" title="Отмена">✕</button></span>`;
     const inp = cell.querySelector("input"); inp.focus(); inp.select();
     const cancel = () => loadStockValue(true);
     const save = async () => {
@@ -5884,7 +5886,7 @@
       cell.querySelectorAll("input,button").forEach(x => x.disabled = true);
       try{
         await api("setPurchasePrice", {code: d.code, name: d.name, price});
-        svStatus(price ? `${d.code}: цена ${svMoney(price)} сохранена ✓` : `${d.code}: вернул цену из прайса ✓`, "ok");
+        svStatus(price ? `${d.code}: цена ${svMoney(price)} сохранена` : `${d.code}: вернул цену из прайса`, "ok");
       }catch(err){ svStatus("Не сохранилось: " + err.message, "bad"); }
       svBusy = false; await loadStockValue(true);
     };
@@ -5900,7 +5902,7 @@
     h.disabled = true;
     try{
       await api("svHide", {code, name: h.dataset.name, unhide});
-      svStatus(unhide ? `${code}: вернул в список ✓` : `${code}: скрыт ✓ — он внизу, в «Скрытых»`, "ok");
+      svStatus(unhide ? `${code}: вернул в список` : `${code}: скрыт — — он внизу, в «Скрытых»`, "ok");
     }catch(err){ h.disabled = false; svStatus("Не получилось: " + err.message, "bad"); return; }
     await loadStockValue(true);
   });
@@ -5917,7 +5919,7 @@
       if(!res.items.length) throw new Error("не нашёл строк с пятью ценами (A, B, C, D, розница) — это точно прайс QMT?");
       if(!confirm(`Нашёл ${res.items.length} позиций${res.skipped.length ? `, пропущено ${res.skipped.length}` : ""}.\nЗакупочная цена — колонка A. Например: ${res.items.slice(0, 3).map(i => i.code + " — " + svMoney(i.price)).join(", ")}.\n\nЗаменить закупочные цены?`)) { svStatus(""); return; }
       const r = await api("uploadPurchasePrices", {items: res.items});
-      svStatus(`Загружено цен: ${r.count} ✓`, "ok");
+      svStatus(`Загружено цен: ${r.count}`, "ok");
       await loadStockValue(true);
     }catch(err){ svStatus("Не получилось: " + err.message, "bad"); }
     finally{ btn.disabled = false; }
@@ -6464,7 +6466,7 @@
 
   function setTgButton(linked){
     tgBtn.classList.toggle("tg-on", !!linked);
-    tgBtn.innerHTML = IC.bell + `<span class="tg-label">${linked ? "Уведомления ✓" : "Уведомления"}</span>`;
+    tgBtn.innerHTML = IC.bell + `<span class="tg-label">${linked ? "Уведомления " + IC.check : "Уведомления"}</span>`;
   }
 
   function tgWhat(){
@@ -6674,12 +6676,12 @@
     const supported = "Notification" in window;
     const perm = supported ? Notification.permission : "unsupported";
     let sys;
-    if(perm === "granted") sys = `<span class="ok">включены ✓</span>`;
+    if(perm === "granted") sys = `<span class="ok">включены${IC.check}</span>`;
     else if(perm === "denied") sys = `<span class="bad">заблокированы браузером</span>`;
     else if(perm === "unsupported") sys = `<span>не поддерживаются этим браузером</span>`;
     else sys = `<button class="small-btn" id="bnEnable">Включить</button>`;
     host.innerHTML = `
-      <div class="notif-row"><span>Карточки внизу экрана</span><span class="ok">всегда включены ✓</span></div>
+      <div class="notif-row"><span>Карточки внизу экрана</span><span class="ok">всегда включены${IC.check}</span></div>
       <div class="notif-row"><span>Уведомления Windows, когда вкладка свёрнута</span>${sys}</div>
       ${perm === "denied" ? `<p class="modal-note" style="margin:-4px 0 10px">Чтобы включить: нажмите на значок слева от адреса сайта → «Уведомления» → «Разрешить», затем обновите страницу.</p>` : ""}
       <div class="notif-row"><span>Звуковой сигнал</span>
@@ -6702,10 +6704,10 @@
     const app = window.QmtApp;
     let perm = "default", bg = true;
     try{ perm = app.notifState(); bg = app.bgEnabled(); }catch(e){ /* ignore */ }
-    const sys = perm === "granted" ? `<span class="ok">включены ✓</span>`
+    const sys = perm === "granted" ? `<span class="ok">включены${IC.check}</span>`
       : `<button class="small-btn" id="anEnable">${perm === "denied" ? "Открыть настройки" : "Включить"}</button>`;
     host.innerHTML = `
-      <div class="notif-row"><span>Карточки внизу экрана</span><span class="ok">всегда включены ✓</span></div>
+      <div class="notif-row"><span>Карточки внизу экрана</span><span class="ok">всегда включены${IC.check}</span></div>
       <div class="notif-row"><span>Уведомления на телефоне, когда приложение свёрнуто</span>${sys}</div>
       ${perm === "denied" ? `<p class="modal-note" style="margin:-4px 0 10px">Уведомления запрещены в настройках телефона — нажмите «Открыть настройки» и разрешите их.</p>` : ""}
       <div class="notif-row"><span>Следить за заявками в фоне<br><small class="dash">значок в шторке; без него телефон может «усыпить» приложение</small></span>
