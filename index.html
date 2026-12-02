@@ -861,7 +861,16 @@
   .edit-line input{width:100%; padding:8px 10px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); text-align:right;}
   td.req-id{font-family:var(--sans); font-size:16px; font-variant-numeric:tabular-nums; letter-spacing:.2px; color:var(--ink); font-weight:700; white-space:nowrap;}
   .req-items{display:flex; flex-direction:column; gap:3px;}
-  .req-items .kit-parts{white-space:normal; max-width:240px; line-height:1.35;}
+  /* состав комплекта («собрать: …») переносится и не распирает столбец «Позиции» */
+  #requestsTableHost .kit-parts, #unrealizedTableHost .kit-parts{white-space:normal; max-width:260px; line-height:1.35;}
+  @media (min-width:761px){
+    /* ширины столбцов закреплены — таблица заявок всегда по ширине карточки */
+    #requestsTableHost table{table-layout:fixed; width:100%;}
+    #requestsTableHost th:nth-child(1){width:11%;} #requestsTableHost th:nth-child(2){width:19%;} #requestsTableHost th:nth-child(3){width:19%;}
+    #requestsTableHost th:nth-child(4){width:13%;} #requestsTableHost th:nth-child(5){width:10%;} #requestsTableHost th:nth-child(6){width:28%;}
+    #requestsTableHost td{overflow-wrap:anywhere;} #requestsTableHost td:nth-child(2){white-space:normal;}
+    #requestsTableHost .mgr-pick{max-width:100%;}
+  }
   #view-requests .table-wrap{overflow-x:auto;}
   .req-item{font-family:var(--mono); font-size:14px; color:var(--accent);}
   .req-item .q{color:var(--ink-dim);}
