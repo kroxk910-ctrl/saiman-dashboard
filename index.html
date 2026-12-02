@@ -1756,7 +1756,7 @@
   :root.theme-dark .mgr-pick{height:36px; line-height:34px;}
 
   :root.theme-dark select:is([data-gzpoint], [data-gztype]){width:100% !important; min-width:0; max-width:none;}
-  @media (min-width:761px){ .gz-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.6fr) 190px 170px 124px;} }
+  @media (min-width:761px){ .gz-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.6fr) 150px 110px 170px;} .gz-row > :last-child{justify-self:end; max-width:100%;} .gz-row > :last-child .gz-tag{display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle;} .gz-list{padding:0 22px 12px;} }
   @media (max-width:760px){ :root.theme-dark .gz-sizes{gap:6px;} :root.theme-dark .gz-size{padding:8px 8px 8px 10px;} :root.theme-dark .gz-size .q{font-size:17px;} :root.theme-dark select:is([data-gzpoint], [data-gztype]){min-width:0; flex:1;} }
 
   /* ===== палитры фона: «Фон» — характер (свет, сетка, пятна), «Цвет» — оттенок (--bgc) ===== */
