@@ -857,6 +857,8 @@
   .edit-line input{width:100%; padding:8px 10px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); text-align:right;}
   td.req-id{font-family:var(--sans); font-size:16px; font-variant-numeric:tabular-nums; letter-spacing:.2px; color:var(--ink); font-weight:700; white-space:nowrap;}
   .req-items{display:flex; flex-direction:column; gap:3px;}
+  .req-items .kit-parts{white-space:normal; max-width:240px; line-height:1.35;}
+  #view-requests .table-wrap{overflow-x:auto;}
   .req-item{font-family:var(--mono); font-size:14px; color:var(--accent);}
   .req-item .q{color:var(--ink-dim);}
   .req-meta{font-size:13px; color:var(--ink-faint); margin-top:4px; line-height:1.35;}
@@ -1717,6 +1719,8 @@
   .fn-flow small{font-size:11.5px; color:var(--ink-faint);}
   .fn-flow b{font-weight:600; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;} .fn-flow b.in{color:var(--ok);}
   .adj-off{display:none !important;}
+  [data-stockfilter="rev"]{margin-right:12px;}
+  #stockRevPanel > .toolbar{margin-top:4px;}
   #stockAdjPanel > .toolbar{margin-top:4px;}
   .gsel-empty{padding:12px; color:var(--ink-faint); font-size:13.5px;}
   @keyframes gselIn{from{opacity:0; transform:translateY(-4px) scale(.98);} to{opacity:1; transform:none;}}
@@ -1983,7 +1987,7 @@
     <button class="tab-btn" data-view="requests"><span id="requestsTabLabel">Заявки</span> <span class="count" id="requestsCount">—</span></button>
     <button class="tab-btn" data-view="receipts" hidden>Приходы <span class="count" id="receiptsCount">—</span></button>
     <button class="tab-btn" data-view="adjustments" hidden>Корректировки <span class="count" id="adjCount">—</span></button>
-    <button class="tab-btn" data-view="revision" data-warehouse-only hidden>Ревизия <span class="count" id="revCount">—</span></button>
+    <button class="tab-btn" data-view="revision" hidden>Ревизия <span class="count" id="revCount">—</span></button>
     <button class="tab-btn" data-view="gas">Газ <span class="count" id="gasCount">—</span></button>
     <button class="tab-btn" data-view="pricelist">Прайс-лист <span class="count" id="pricelistCount">—</span></button>
     <button class="tab-btn" data-view="analytics" hidden>Аналитика</button>
@@ -2016,10 +2020,11 @@
 
     <div class="toolbar">
       <div class="search-box"><input type="text" id="stockSearch" placeholder="Поиск по коду или наименованию…"></div>
+      <button class="filter-chip" data-stockfilter="adj" data-warehouse-only hidden title="Недостачи, излишки и пересорт, которых ещё нет в 1С">Корректировки</button>
+      <button class="filter-chip" data-stockfilter="rev" data-warehouse-only hidden title="Еженедельная ревизия склада">Ревизия</button>
       <button class="filter-chip active" data-stockfilter="all" title="Всё, что есть на складе. Поиск ищет и среди нулевых">В наличии</button>
       <button class="filter-chip" data-stockfilter="zero">Нет в наличии</button>
       <button class="filter-chip" data-stockfilter="low" title="Доступно меньше 10 шт">Мало</button>
-      <button class="filter-chip" data-stockfilter="adj" data-warehouse-only hidden title="Недостачи, излишки и пересорт, которых ещё нет в 1С">Корректировки</button>
       <button class="filter-chip" data-stockfilter="hidden" id="stockHiddenChip" hidden title="Позиции не на продажу — менеджеры и бот их не видят"><span class="ic-wrap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9"/><path d="M3 3l18 18"/></svg></span>Скрытые <span id="stockHiddenCount">0</span></button>
       <div class="toolbar-spacer"></div>
       <span class="row-count" id="stockRowCount"></span>
@@ -2049,6 +2054,18 @@
       <button class="new-order-btn" id="newAdjBtn" hidden>+ Корректировка</button>
     </div>
     <div class="table-wrap"><div id="adjTableHost"><div class="state-box"><div class="spinner"></div><div class="big">Загружаем…</div></div></div></div>
+    </div>
+    <div id="stockRevPanel" hidden>
+    <div class="rev-head" id="revHead"></div>
+    <div class="toolbar" id="revToolbar">
+      <div class="search-box"><input type="text" id="revSearch" placeholder="Поиск по коду или наименованию…"></div>
+      <button class="filter-chip active" data-revfilter="all">Все</button>
+      <button class="filter-chip" data-revfilter="todo">Не посчитано</button>
+      <button class="filter-chip" data-revfilter="diff">Расхождения</button>
+      <div class="toolbar-spacer"></div>
+      <span class="row-count" id="revRowCount"></span>
+    </div>
+    <div class="table-wrap"><div id="revTableHost"><div class="state-box"><div class="spinner"></div><div class="big">Загружаем…</div></div></div></div>
     </div>
     <div class="table-wrap" id="stockTableWrap">
       <div id="stockTableHost">
@@ -2131,18 +2148,6 @@
   <!-- ============ ADJUSTMENTS VIEW: недостача / излишек / пересорт ============ -->
 
   <!-- ============ REVISION VIEW: еженедельная ревизия ============ -->
-  <section class="view" id="view-revision">
-    <div class="rev-head" id="revHead"></div>
-    <div class="toolbar" id="revToolbar">
-      <div class="search-box"><input type="text" id="revSearch" placeholder="Поиск по коду или наименованию…"></div>
-      <button class="filter-chip active" data-revfilter="all">Все</button>
-      <button class="filter-chip" data-revfilter="todo">Не посчитано</button>
-      <button class="filter-chip" data-revfilter="diff">Расхождения</button>
-      <div class="toolbar-spacer"></div>
-      <span class="row-count" id="revRowCount"></span>
-    </div>
-    <div class="table-wrap"><div id="revTableHost"><div class="state-box"><div class="spinner"></div><div class="big">Загружаем…</div></div></div></div>
-  </section>
 
   <!-- ============ ANALYTICS VIEW (только админ) ============ -->
   <section class="view" id="view-analytics">
@@ -2909,20 +2914,21 @@
       return;
     }
     const stale = snapshot.key && snapshot.key < todayKey();
-    bar.innerHTML = `<span>Остатки из 1С на <span class="snap-date">${esc(snapshot.disp)}</span><span class="snap-formula"> · доступно = остаток − заявки в работе − отгружено + приходы без накладной ± корректировки <span title="Заявки, по которым реализация проведена раньше этой выгрузки, уже вычтены самой 1С — второй раз не вычитаем" style="cursor:help; border-bottom:1px dotted var(--ink-faint)">(без двойного вычета)</span></span></span>`
+    bar.innerHTML = `<span>Остатки из 1С на <span class="snap-date">${esc(snapshot.disp)}</span></span>`
       + (stale ? `<span class="snap-warn">Сегодня остатки ещё не загружали</span>` : "")
       + (opsError ? `<span class="snap-warn">Заявки не загрузились — остаток показан без учёта заявок и посадок</span>` : "");
   }
 
   function renderStock(){
     // «Корректировки» — вкладка внутри «Остатков» (только склад и руководство)
-    if(stockFilter === "adj" && !seesAll()) stockFilter = "all";
-    const adjMode = stockFilter === "adj";
-    document.getElementById("stockAdjPanel").hidden = !adjMode;
+    if((stockFilter === "adj" || stockFilter === "rev") && !seesAll()) stockFilter = "all";
+    const adjMode = stockFilter === "adj" || stockFilter === "rev";
+    document.getElementById("stockAdjPanel").hidden = stockFilter !== "adj";
+    document.getElementById("stockRevPanel").hidden = stockFilter !== "rev";
     ["stockStats", "stockTableWrap"].forEach(id => { const el = document.getElementById(id); if(el) el.classList.toggle("adj-off", adjMode); });
     document.querySelector("#view-stock > .toolbar .search-box").classList.toggle("adj-off", adjMode);
     document.getElementById("stockRowCount").classList.toggle("adj-off", adjMode);
-    if(adjMode){ document.getElementById("hiddenPanel").hidden = true; renderAdjustments(); return; }
+    if(adjMode){ document.getElementById("hiddenPanel").hidden = true; if(stockFilter === "adj") renderAdjustments(); else renderRevision(); return; }
     const canHide = isWarehouse();
     const hiddenTotal = stockRows.filter(r => !r.isSection && isHiddenRow(r)).length;
     document.getElementById("stockHiddenChip").hidden = !canHide;
@@ -3790,6 +3796,7 @@
     const last = rev || revisions.filter(r => r.status === "Завершена").pop() || null;
     const rows = suggestRows();
     document.getElementById("revCount").textContent = rev ? "идёт" : "—";
+    { const c = document.querySelector('[data-stockfilter="rev"]'); if(c){ let el = c.querySelector(".cc"); if(!el){ el = document.createElement("span"); el.className = "cc"; c.appendChild(el); } el.textContent = rev ? "идёт" : ""; } }
     document.getElementById("revToolbar").hidden = !last;
     if(!last){
       head.innerHTML = `<span>Ревизий пока не было. Каждый четверг в ${"9:00"} дашборд открывает её сам и пишет в Telegram.</span>${staff ? `<button class="new-order-btn" id="revStartBtn">${IC.clipboard} Начать ревизию сейчас</button>` : ""}`;
@@ -6620,6 +6627,7 @@
   }
 
   function openTab(view){
+    if(view === "revision" || view === "adjustments"){ const t = document.querySelector('.tab-btn[data-view="stock"]'); if(t) t.click(); const c = document.querySelector(`[data-stockfilter="${view === "revision" ? "rev" : "adj"}"]`); if(c && !c.hidden) c.click(); return; }
     const btn = document.querySelector(`.tab-btn[data-view="${view}"]`);
     if(btn && !btn.hidden) btn.click();
   }
