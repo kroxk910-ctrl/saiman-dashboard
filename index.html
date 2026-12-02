@@ -712,6 +712,16 @@
     :is(#stockTableHost, #pricelistTableHost) :is(th, td):first-child{padding-left:10px !important;}
     :is(#stockTableHost, #pricelistTableHost) :is(th, td):last-child{padding-right:10px !important;}
     :is(#stockTableHost, #pricelistTableHost) th.num{max-width:none; letter-spacing:0 !important; font-size:10px !important;}
+  }
+  @media (max-width:760px){
+    /* всё помещается в экран без прокрутки вбок: длинные коды и названия переносятся */
+    #stockTableHost table{table-layout:fixed !important; width:100% !important; min-width:0 !important;}
+    #stockTableHost thead th:first-child{width:22px;}
+    #stockTableHost thead th:nth-child(2){width:27%;}
+    #stockTableHost thead th.num{width:66px;}
+    :is(#stockTableHost, #pricelistTableHost) td{white-space:normal !important; overflow-wrap:anywhere; word-break:break-word;}
+    #stockTableHost tbody td.code, #stockTableHost tbody td.name{white-space:normal !important; overflow-wrap:anywhere; word-break:break-word;}
+    :is(#stockTableHost, #pricelistTableHost) tr.group-row td, :is(#stockTableHost, #pricelistTableHost) tr[class*="group"] td{white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis;}
     td.name{max-width:none; white-space:normal;}
     .detail-grid-4{grid-template-columns:repeat(2,1fr); gap:10px 14px;}
   }
@@ -1868,6 +1878,7 @@
   :root.theme-dark .gz-total{padding:0 !important;}
   :root.theme-dark .gz-total > div{padding:18px 22px;}
   @media (max-width:760px){ #gasUpd{flex:1 1 100%; text-align:left !important; margin:0;} }
+  .pri-dot{display:inline-block; width:9px; height:9px; border-radius:50%;} .pri-dot.u{background:var(--danger);} .pri-dot.s{background:var(--wait);}
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
@@ -2132,12 +2143,12 @@
     <div class="ro-note" id="anSource"></div>
     <div class="an-card ro-card">
       <div class="ro-head">
-        <div class="an-title" id="roToggle" role="button" tabindex="0" style="margin:0;cursor:pointer;user-select:none" title="Развернуть / свернуть список"><span id="roArrow">▸</span> 🛒 Рекомендация к заказу на заводе <span id="roCount" style="opacity:.7;font-weight:400"></span></div>
+        <div class="an-title" id="roToggle" role="button" tabindex="0" style="margin:0;cursor:pointer;user-select:none" title="Развернуть / свернуть список"><span id="roArrow">▸</span> Рекомендация к заказу на заводе <span id="roCount" style="opacity:.7;font-weight:400"></span></div>
         <div class="toolbar-spacer"></div>
         <button type="button" class="small-btn" id="roCopy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2"/><path d="M9 12h6M9 16h4"/></svg> Скопировать заказ</button>
       </div>
       <div id="roBody" hidden>
-      <details class="sv-details"><summary>⚙ Настройки расчёта</summary>
+      <details class="sv-details"><summary>Настройки расчёта</summary>
       <div class="ro-params">
         <label>Поставка с завода <input type="number" id="roLead" min="0" max="365"> дн.</label>
         <label>Страховой запас <input type="number" id="roSafety" min="0" max="365"> дн.</label>
@@ -2505,7 +2516,7 @@
     }catch(e){ return null; }
     finally{ clearTimeout(tm); }
   }
-  const IC = {"bell": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6\"/><path d=\"M9 17v1a3 3 0 0 0 6 0v-1\"/></svg>", "pencil": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4\"/><path d=\"M13.5 6.5l4 4\"/></svg>", "palette": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8c0 1.06-.47 2.08-1.32 2.83c-.84.75-1.99 1.17-3.18 1.17H14a2 2 0 0 0-1 3.75A1.3 1.3 0 0 1 12 21\"/><circle cx=\"7.5\" cy=\"10.5\" r=\".9\"/><circle cx=\"12\" cy=\"7.5\" r=\".9\"/><circle cx=\"16.5\" cy=\"10.5\" r=\".9\"/></svg>", "eyeoff": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.6 10.6a2 2 0 0 0 2.8 2.8\"/><path d=\"M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9\"/><path d=\"M3 3l18 18\"/></svg>", "eye": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0\"/><path d=\"M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6\"/></svg>", "upload": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/><path d=\"M7 9l5-5l5 5\"/><path d=\"M12 4v12\"/></svg>", "clipboard": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><path d=\"M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2\"/><path d=\"M9 12h6M9 16h4\"/></svg>", "file": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/><path d=\"M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2\"/><path d=\"M9 13h6M9 17h4\"/></svg>", "puzzle": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1\"/></svg>", "tag": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0\"/><path d=\"M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3\"/></svg>"};
+  const IC = {"bell": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6\"/><path d=\"M9 17v1a3 3 0 0 0 6 0v-1\"/></svg>", "pencil": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4\"/><path d=\"M13.5 6.5l4 4\"/></svg>", "palette": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21a9 9 0 0 1 0-18c4.97 0 9 3.58 9 8c0 1.06-.47 2.08-1.32 2.83c-.84.75-1.99 1.17-3.18 1.17H14a2 2 0 0 0-1 3.75A1.3 1.3 0 0 1 12 21\"/><circle cx=\"7.5\" cy=\"10.5\" r=\".9\"/><circle cx=\"12\" cy=\"7.5\" r=\".9\"/><circle cx=\"16.5\" cy=\"10.5\" r=\".9\"/></svg>", "eyeoff": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.6 10.6a2 2 0 0 0 2.8 2.8\"/><path d=\"M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9\"/><path d=\"M3 3l18 18\"/></svg>", "eye": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0\"/><path d=\"M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6\"/></svg>", "upload": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/><path d=\"M7 9l5-5l5 5\"/><path d=\"M12 4v12\"/></svg>", "clipboard": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><path d=\"M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2\"/><path d=\"M9 12h6M9 16h4\"/></svg>", "file": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/><path d=\"M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2\"/><path d=\"M9 13h6M9 17h4\"/></svg>", "puzzle": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1\"/></svg>", "tag": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0\"/><path d=\"M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3\"/></svg>", "lock": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6\"/><path d=\"M8 11V7a4 4 0 1 1 8 0v4\"/></svg>", "alert": "<svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 9v4\"/><path d=\"M10.36 3.6L2.3 17.2A1.9 1.9 0 0 0 3.95 20h16.1a1.9 1.9 0 0 0 1.64-2.8L13.64 3.6a1.9 1.9 0 0 0-3.28 0\"/><path d=\"M12 16h.01\"/></svg>"};
   const SESSION_KEY = "qmt_dashboard_user_v2";
   const APP_MODE = !!window.QmtApp || /[?&]app=1\b/.test(location.search);   // открыт в Android-приложении (или ?app=1 для проверки)
   const PAYLOAD_KEY = "qmt_dashboard_payload_v1";
@@ -2974,7 +2985,7 @@
             <div><span class="detail-label">Если нет — будут</span><span class="detail-value">${esc(r.note) || "—"}</span></div>
           </div>
           ${stockGroupOf(r) === "meter" ? (() => { const m = modemFor(r.key), ms = m && stockIndex[m];
-            return `<div class="modem-set">📶 Модем к счётчику: <b>${m ? esc(ms ? ms.code || m : m) + (ms ? " · " + esc(ms.name) : "") : "не указан"}</b>${isAdmin()
+            return `<div class="modem-set">Модем к счётчику: <b>${m ? esc(ms ? ms.code || m : m) + (ms ? " · " + esc(ms.name) : "") : "не указан"}</b>${isAdmin()
               ? ` <select data-modemfor="${esc(r.key)}"><option value="">— без модема —</option>${modemsList().map(x => `<option value="${esc(x.key)}"${normCode(x.key) === m ? " selected" : ""}>${esc(x.code || x.name)} · ${esc(x.name)}</option>`).join("")}</select>
                  <button class="adj-btn" data-modemsave="${esc(r.key)}">Сохранить</button>` : ""}</div>`; })() : ""}
           ${isAdmin() && !r.code ? `<div class="modem-set">${IC.tag} Кода нет. Задать код: <input type="text" maxlength="40" data-codefor="${esc(r.name)}" placeholder="например, ZW01" style="width:130px"> <button class="adj-btn" data-codesave="${esc(r.name)}">Сохранить код</button></div>` : ""}
@@ -3138,7 +3149,7 @@
   // Отгружено без реализации и реализацию ещё не отметили — заявку менять/удалять нельзя (то же правило на сервере).
   const isLocked = r => (r.status === ST_SHIPPED || r.status === ST_DIRECT) && r.realized === "Нет" && !r.realizedAt;
 
-  const reqNo = req => req.tmp ? `<span class="req-saving" title="Сохраняется — номер появится через пару секунд">⏳</span>` : `№${req.id}`;
+  const reqNo = req => req.tmp ? `<span class="req-saving" title="Сохраняется — номер появится через пару секунд">…</span>` : `№${req.id}`;
   function requestActions(req){
     if(!currentUser || req.tmp) return [];
     if(isLocked(req)) return [];
@@ -3226,7 +3237,7 @@
       html += `<tr class="${req.status === ST_CANCELLED ? 'old-row' : ''}">
         <td class="req-id">${reqNo(req)}${canEditReq(req) ? `<button type="button" class="req-edit" data-edit="${req.id}" title="Изменить количество">${IC.pencil}</button>` : ""}</td>
         <td><div class="req-items">${req.lines.map(lineHtml).join("")}</div></td>
-        <td>${badge}${isUnrealized(req) ? `<span class="real-tag">без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${isLocked(req) ? `<div class="req-meta">🔒 изменить или удалить можно после реализации</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">🤖 по 1С</span>` : ""}</div>` : ""}</td>
+        <td>${badge}${isUnrealized(req) ? `<span class="real-tag">без реализации</span>` : ""}${meta ? `<div class="req-meta">${meta}</div>` : ""}${isLocked(req) ? `<div class="req-meta">${IC.lock} изменить или удалить можно после реализации</div>` : ""}${req.realized === "Нет" && req.realizedAt ? `<div class="req-meta">реализация проведена ${esc(req.realizedAt)}${isAutoReal(req) ? ` <span class="auto-tag" title="Отметил сам дашборд по ведомости 1С — проверьте на вкладке «Без реализации»">по 1С</span>` : ""}</div>` : ""}</td>
         <td>${mgrCell(req)}</td>
         <td>${esc(req.date)}</td>
         <td>${esc(req.comment) || `<span class="dash">—</span>`}</td>
@@ -3460,7 +3471,7 @@
   function renderDocs1c(){
     const host = document.getElementById("docs1cHost");
     if(!isWarehouse() || !docs1c.length){ host.innerHTML = ""; return; }
-    host.innerHTML = `<div class="docs1c"><div class="docs1c-head">📦 Отгружено по 1С без заявки: ${docs1c.length}
+    host.innerHTML = `<div class="docs1c"><div class="docs1c-head">Отгружено по 1С без заявки: ${docs1c.length}
         <div class="sub">В 1С проведена реализация, а заявки в дашборде нет. Запишите, чья это отгрузка, или укажите заявку, если она есть.</div></div>` +
       docs1c.map((d, i) => {
         const items = d.items.map(it => `<b>${esc(it.code || it.name)}</b> × ${fmtNum(it.qty)}${it.code && it.name ? ` <span class="dash">${esc(it.name)}</span>` : ""}`).join("<br>");
@@ -3535,7 +3546,7 @@
       daysBetween(dateKey(r.realizedAt), todayKey()) <= 7).sort((a, b) => b.id - a.id) : [];
     if(!list.length){ host.innerHTML = ""; return; }
     const open = autoRealOpen;   // по умолчанию свёрнуто; раскрытие держим только до перезагрузки страницы
-    host.innerHTML = `<details class="autoreal"${open ? " open" : ""}><summary>🤖 Отмечено по 1С автоматически за 7 дней: ${list.length}
+    host.innerHTML = `<details class="autoreal"${open ? " open" : ""}><summary>Отмечено по 1С автоматически за 7 дней: ${list.length}
         <div class="sub">Дашборд сам нашёл эти реализации в ведомости 1С и отметил «реализация проведена». Если пара неверная — снимите отметку.</div></summary>` +
       list.map(r => {
         const m = String(r.comment || "").match(/Накладная №\s*([\d-]+)/);
@@ -3576,7 +3587,7 @@
     const host = document.getElementById("unrealizedTableHost");
     if(opsError && !requestRows.length){ host.innerHTML = opsErrorBox(); wireRetry(host); return; }
     if(rows.length === 0){
-      host.innerHTML = `<div class="state-box"><div class="big">${source.length ? "Ничего не найдено" : "Все реализации проведены 👍"}</div></div>`;
+      host.innerHTML = `<div class="state-box"><div class="big">${source.length ? "Ничего не найдено" : "Все реализации проведены"}</div></div>`;
       return;
     }
     let html = `<table><thead><tr>
@@ -3708,7 +3719,7 @@
     rows.forEach(r=>{
       const counted = receiptCountsF(r, snap), pending = r.status === "Ждёт накладную";
       const name = stockIndex[r.codeKey] ? stockIndex[r.codeKey].name : "";
-      const st = pending ? `<span class="badge new">ждёт накладную</span>${isWarehouse() ? ` <button class="adj-btn" data-recdone="${r.sheetRow}">✅ Проведена</button>` : ""}`
+      const st = pending ? `<span class="badge new">ждёт накладную</span>${isWarehouse() ? ` <button class="adj-btn" data-recdone="${r.sheetRow}">Проведена</button>` : ""}`
         : r.status === "Накладная проведена" ? `<span class="adj-status">проведена ${esc(r.resolvedAt)}${r.resolvedBy ? " · " + esc(r.resolvedBy) : ""}</span>`
         : r.status ? `<span class="adj-status">${esc(r.status)}</span>` : `<span class="adj-status">посадка (до прихода без накладной)</span>`;
       html += `<tr class="${counted ? '' : 'old-row'}" title="${counted ? 'Учтено в доступном остатке' : 'Уже есть в остатках 1С'}">
@@ -3733,7 +3744,7 @@
     host.querySelectorAll("[data-recdone]").forEach(btn => btn.addEventListener("click", async () => {
       btn.disabled = true; btn.textContent = "…";
       try{ await api("resolveReceipt", {row: Number(btn.dataset.recdone)}); await syncAll(true); }
-      catch(err){ alert("Не получилось: " + err.message); btn.disabled = false; btn.textContent = "✅ Проведена"; }
+      catch(err){ alert("Не получилось: " + err.message); btn.disabled = false; btn.textContent = "Проведена"; }
     }));
   }
 
@@ -3768,7 +3779,7 @@
     if(rev){
       head.innerHTML = `<span><b>Ревизия №${rev.id}</b> · начата ${esc(rev.started)} · посчитано <b id="revDone">${done}</b> из ${rows.length}${mism.length ? ` · расхождений <b>${mism.length}</b>` : ""}</span>
         <span class="rev-progress"><span style="width:${rows.length ? Math.round(done / rows.length * 100) : 0}%"></span></span>
-        ${staff ? `<button class="new-order-btn" id="revFinishBtn">✅ Завершить ревизию</button>` : ""}${isAdmin() ? `<button class="adj-btn" id="revCancelBtn">Отменить</button>` : ""}`;
+        ${staff ? `<button class="new-order-btn" id="revFinishBtn">Завершить ревизию</button>` : ""}${isAdmin() ? `<button class="adj-btn" id="revCancelBtn">Отменить</button>` : ""}`;
     } else {
       head.innerHTML = `<span><b>Ревизия №${last.id}</b> завершена ${esc(last.finished)} (${esc(last.finishedBy)}) · посчитано ${last.counted}${rows.length - done > 0 ? ` (не посчитано ${rows.length - done})` : ""} · <b>${mism.length ? "расхождений " + mism.length : "всё сошлось ✓"}</b></span>
         ${staff ? `<button class="adj-btn" id="revStartBtn">${IC.clipboard} Начать новую</button>` : ""}`;
@@ -3781,7 +3792,7 @@
     if(term) list = list.filter(r => sfold(r.code).includes(sfold(term)) || sfold(r.name).includes(sfold(term)));
     if(!rev) list = list.slice().sort((a, b) => Math.abs(byKey[normCode(b.key)].diff) - Math.abs(byKey[normCode(a.key)].diff));
     document.getElementById("revRowCount").textContent = `${list.length} из ${rev ? rows.length : counts.length}`;
-    if(!list.length){ host.innerHTML = `<div class="state-box"><div class="big">${revFilter === "todo" ? "Всё посчитано 👍" : revFilter === "diff" ? "Расхождений нет ✓" : "Ничего не найдено"}</div></div>`; return; }
+    if(!list.length){ host.innerHTML = `<div class="state-box"><div class="big">${revFilter === "todo" ? "Всё посчитано" : revFilter === "diff" ? "Расхождений нет ✓" : "Ничего не найдено"}</div></div>`; return; }
     const pairs = revisionPairs(counts);
     const adjDone = key => adjRows.some(a => a.codeKey === key && a.comment.includes(`Ревизия №${last.id}`) && a.status !== "Отменена");
     let html = `<table><thead><tr><th>Код</th><th>Наименование</th><th class="num">Должно быть</th><th class="num">Факт</th><th class="num">Разница</th>${rev ? "" : "<th>Возможная причина</th>"}</tr></thead><tbody>`;
@@ -3798,9 +3809,9 @@
       let reason = "";
       if(!rev && c && c.diff){
         const acts = !isAdmin() ? "" : adjDone(k) ? `<span class="adj-status">корректировка внесена ✓</span>`
-          : pairs[k] ? `<button class="adj-btn" data-revadj="regrade" data-code="${esc(r.key)}" data-code2="${esc(pairs[k].code)}" data-qty="${-c.diff}">⚖ Пересорт ${esc(r.code || r.name)} → ${esc(pairs[k].code)} × ${-c.diff}</button>
-                       <button class="adj-btn" data-revadj="shortage" data-code="${esc(r.key)}" data-qty="${-c.diff}">⚖ Недостача × ${-c.diff}</button>`
-          : `<button class="adj-btn" data-revadj="${c.diff < 0 ? "shortage" : "surplus"}" data-code="${esc(r.key)}" data-qty="${Math.abs(c.diff)}">⚖ ${c.diff < 0 ? "Недостача" : "Излишек"} × ${Math.abs(c.diff)}</button>`;
+          : pairs[k] ? `<button class="adj-btn" data-revadj="regrade" data-code="${esc(r.key)}" data-code2="${esc(pairs[k].code)}" data-qty="${-c.diff}">Пересорт ${esc(r.code || r.name)} → ${esc(pairs[k].code)} × ${-c.diff}</button>
+                       <button class="adj-btn" data-revadj="shortage" data-code="${esc(r.key)}" data-qty="${-c.diff}">Недостача × ${-c.diff}</button>`
+          : `<button class="adj-btn" data-revadj="${c.diff < 0 ? "shortage" : "surplus"}" data-code="${esc(r.key)}" data-qty="${Math.abs(c.diff)}">${c.diff < 0 ? "Недостача" : "Излишек"} × ${Math.abs(c.diff)}</button>`;
         reason = `<td><div class="rev-reason">${(c.reason || "").split(" • ").filter(Boolean).map(x => "• " + esc(x)).join("<br>")}</div>${acts ? `<div class="rev-actions">${acts}</div>` : ""}</td>`;
       } else if(!rev) reason = `<td><span class="adj-status">сошлось</span></td>`;
       html += `<tr data-revrow="${esc(k)}"><td class="code">${esc(r.code) || "—"}</td><td class="name">${esc(r.name)}${c && rev ? `<div class="req-meta">${esc(c.by)} · ${esc(c.at)}</div>` : ""}</td>
@@ -3856,7 +3867,7 @@
       if(!confirm(todo ? `Не посчитано позиций: ${todo}. Всё равно завершить ревизию №${rev.id}?` : `Завершить ревизию №${rev.id}?`)) return;
       fin.disabled = true; fin.textContent = "Считаю итог…";
       try{ await api("finishRevision", {id: rev.id}); revFilter = "diff"; document.querySelectorAll("[data-revfilter]").forEach(x => x.classList.toggle("active", x.dataset.revfilter === "diff")); await syncAll(true); }
-      catch(err){ alert("Не получилось: " + err.message); fin.disabled = false; fin.textContent = "✅ Завершить ревизию"; }
+      catch(err){ alert("Не получилось: " + err.message); fin.disabled = false; fin.textContent = "Завершить ревизию"; }
     });
     if(can) can.addEventListener("click", async () => {
       const rev = openRev(); if(!rev || !confirm(`Отменить ревизию №${rev.id}? Подсчёты останутся на листе, итог не посчитается.`)) return;
@@ -3906,7 +3917,7 @@
       const st = g.status === "Действует" ? `<span class="badge new">действует</span>`
         : `<span class="adj-status">${esc(g.status)}${g.resolvedAt ? " " + esc(g.resolvedAt) : ""}${g.resolvedBy ? " · " + esc(g.resolvedBy) : ""}</span>`;
       const acts = g.status === "Действует" && isWarehouse()
-        ? `<div class="adj-actions"><button class="adj-btn" data-adjdone="${g.id}">✅ Проведена в 1С</button><button class="adj-btn" data-adjcancel="${g.id}" title="Внесли по ошибке">✖</button></div>` : "";
+        ? `<div class="adj-actions"><button class="adj-btn" data-adjdone="${g.id}">Проведена в 1С</button><button class="adj-btn" data-adjcancel="${g.id}" title="Внесли по ошибке">×</button></div>` : "";
       html += `<tr class="${g.status === "Отменена" ? "old-row" : ""}"><td class="code">№${g.id}</td><td>${esc(g.date)}</td><td>${esc(g.type)}</td>
         <td>${what}${names ? `<div class="req-meta">${esc(names)}</div>` : ""}</td><td>${esc(g.comment) || `<span class="dash">—</span>`}</td>
         <td>${esc(g.by)}</td><td>${st}</td><td>${acts}</td></tr>`;
@@ -4599,7 +4610,7 @@
       html += `<tr><td class="code">${esc(shownCode(c.code))}</td><td class="name">${esc(nameOf(c.code))}</td>
         <td class="num">${fmtNum(c.qty)}</td><td class="num">${c.ids.size}</td><td class="num">${pct(c.qty)}%</td>
         <td class="num">${fmtNum(perDay(c.qty))}</td><td class="num">${a === null ? "—" : fmtNum(a)}</td>
-        <td class="num ${cls}">${cover === null ? "—" : (cover < 7 ? "⚠ " : "") + fmtNum(cover) + " дн."}</td></tr>`;
+        <td class="num ${cls}">${cover === null ? "—" : (cover < 7 ? IC.alert + " " : "") + fmtNum(cover) + " дн."}</td></tr>`;
     });
     tHost.innerHTML = html + `</tbody></table>`;
   }
@@ -4685,16 +4696,16 @@
     document.getElementById("roCount").textContent = p.list.length ? `· ${p.list.length} поз.` + (urg ? `, срочно: ${urg}` : "") : (p.history ? "· заказывать нечего" : "");
     note.className = "ro-note" + (p.history && p.history < 14 ? " warn" : "");
     note.textContent = !p.history ? "Пока нет ни одной отгрузки — рекомендации появятся, когда начнутся отгрузки."
-      : (p.history < 14 ? `⚠ История отгрузок пока ${p.history} дн. — рекомендации приблизительные. ` : "") +
+      : (p.history < 14 ? `${IC.alert} История отгрузок пока ${p.history} дн. — рекомендации приблизительные. ` : "") +
         `Расчёт по спросу за ${p.days} дн.`;
     if(!p.list.length){
-      host.innerHTML = p.history ? `<div class="state-box" style="padding:18px"><div class="big">✅ Сейчас заказывать ничего не нужно</div><div>Всех ходовых позиций хватает дольше ${v.lead + v.safety} дн.</div></div>` : "";
+      host.innerHTML = p.history ? `<div class="state-box" style="padding:18px"><div class="big">Сейчас заказывать ничего не нужно</div><div>Всех ходовых позиций хватает дольше ${v.lead + v.safety} дн.</div></div>` : "";
       return;
     }
     const outDate = n => { const k = keyPlusDays(todayKey(), n); return shortDate(k); };
     host.innerHTML = `<table class="ro-table"><thead><tr><th></th><th>Код</th><th>Наименование</th><th class="num">Доступно</th><th class="num">Хватит на</th><th class="num">Заказать</th></tr></thead><tbody>${
       p.list.map(x => `<tr>
-        <td class="ro-pri ${x.urgent ? "urgent" : "soon"}">${x.urgent ? "🔴" : "🟡"}</td>
+        <td class="ro-pri ${x.urgent ? "urgent" : "soon"}"><span class="pri-dot ${x.urgent ? "u" : "s"}"></span></td>
         <td class="code">${esc(x.shown)}</td><td class="name">${esc(x.name)}</td>
         <td class="num">${fmtNum(x.avail)}</td>
         <td class="num">${x.avail <= 0 ? "нет" : fmtNum(x.left) + " дн."}</td>
@@ -4968,7 +4979,7 @@
   async function handleStockFile(file){
     if(!file) return;
     hideMsg(upEls.err); hideMsg(upEls.ok); upEls.prev.innerHTML = ""; upEls.opts.hidden = true; upEls.submit.disabled = true;
-    upEls.dropText.innerHTML = `⏳ Читаю <b>${esc(file.name)}</b>…`;
+    upEls.dropText.innerHTML = `Читаю <b>${esc(file.name)}</b>…`;
     try{
       if(!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) throw new Error("нужен PDF-файл");
       const pages = await pdfPages(file);
@@ -5336,7 +5347,7 @@
       box.hidden = true; box.innerHTML = "";
       if(mode === "request" || !code || !isMeterCode(code)) return;
       const m = modemFor(code);
-      if(!m){ box.hidden = false; box.innerHTML = `📶 Модем к этому счётчику не указан${isAdmin() ? " — укажите в карточке счётчика в остатках" : " — уточните у Александра"}`; return; }
+      if(!m){ box.hidden = false; box.innerHTML = `Модем к этому счётчику не указан${isAdmin() ? " — укажите в карточке счётчика в остатках" : " — уточните у Александра"}`; return; }
       const ms = stockIndex[m];
       // сколько модемов нужно: по всем счётчикам в списке, к которым идёт этот же модем
       const blocks = [...listEl.querySelectorAll(".item-block")];
@@ -5354,7 +5365,7 @@
         else tail = ` <span class="ok">— в списке ${have}${need && meters > 1 ? " (на " + meters + " " + metersWord(meters) + ")" : ""} ✓</span>`;
       }
       box.hidden = false;
-      box.innerHTML = `📶 Модем к нему: <b>${label}</b>${ms ? " · " + esc(ms.name) : ""}${tail}`;
+      box.innerHTML = `Модем к нему: <b>${label}</b>${ms ? " · " + esc(ms.name) : ""}${tail}`;
       const btn = box.querySelector(".modem-add");
       if(btn) btn.addEventListener("click", () => {
         const nb = add(); nb.querySelector(".item-code").value = m;
@@ -5754,7 +5765,7 @@
       if(!cm.value.trim() || /^Счёт .* №/.test(cm.value.trim())) cm.value = res.tag;
       const miss = res.items.filter(it => !it.code).length;
       const head = `${res.tag}${res.date ? " от " + res.date : ""}: позиций ${res.items.length}`;
-      if(res.dup) supStatus(`⚠ По этому счёту приход уже внесён (${res.dup.date}, ${res.dup.who}). Проверьте, не дубль ли.`, "bad");
+      if(res.dup) supStatus(`${IC.alert} По этому счёту приход уже внесён (${res.dup.date}, ${res.dup.who}). Проверьте, не дубль ли.`, "bad");
       else if(miss) supStatus(`${head}, не узнал ${miss} — выберите код у строк ниже (запомню на будущее)`, "bad");
       else supStatus(`${head} — все узнал ✓ Проверьте и нажмите «Внести приход»`, "ok");
     }catch(err){
@@ -6060,7 +6071,7 @@
     const hd = (key, label, cls) => { const on = finSort.key === key; return `<button type="button" class="fn-sort${cls ? " " + cls : ""}${on ? " on" : ""}" data-fsort="${key}" aria-sort="${on ? (finSort.dir > 0 ? "ascending" : "descending") : "none"}">${label}${on ? (finSort.dir > 0 ? " ↑" : " ↓") : ""}</button>`; };
     const rows = shown.map(d => { const lv = finDocLevel(d), mk = d.missing ? null : finMarkup(d.margin, d.cost); return `<details class="fn-doc${d.missing ? " miss" : ""}${lv ? " " + lv : ""}"><summary>
         <span class="dt"><i class="fn-chev" aria-hidden="true"></i>${esc(d.date)}</span><span class="doc">${esc(String(d.doc).replace(/\s+от\s+\d\d\.\d\d\.\d{4}.*$/, "").replace(/^Заказ клиента/, "Заказ"))}${d.real ? `<small>Реализация ${esc(d.real.no)}${d.real.date && d.real.date !== d.date ? " от " + esc(d.real.date) : ""}</small>` : `<small class="none">реализации пока нет</small>`}</span><span class="cl">${esc(d.client)}</span>${finShipCell(d)}${finPayCell(d, v)}
-        <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">⚠</i>` : ""}${mk != null ? `<small class="mk" title="Наценка: вал ÷ закупка без НДС">${finPct(mk)}</small>` : ""}</span></summary>
+        <span class="n">${finMoney(d.sale)}</span><span class="n">${finMoney(d.cost)}</span><span class="n mg${d.margin < 0 ? " neg" : ""}">${finMoney(d.margin)}${d.missing ? ` <i title="Есть позиции без закупочной цены">${IC.alert}</i>` : ""}${mk != null ? `<small class="mk" title="Наценка: вал ÷ закупка без НДС">${finPct(mk)}</small>` : ""}</span></summary>
       <table class="fn-lines"><thead><tr><th>Код</th><th class="l">Наименование</th><th>Кол-во</th><th>Продажа с НДС</th><th>Закуп. цена</th><th>Закупка</th><th>Вал</th></tr></thead><tbody>
       ${d.lines.map(l => `<tr><td>${esc(l.code)}</td><td class="l">${esc(l.name)}</td><td>${fmtNum(l.qty)}</td><td>${finMoney(l.sale)}</td>
         <td class="fn-pc">${l.price == null ? priceInput(l.code || l.name, l.name, "", d.doc) : `${finMoney(l.price)}${l.deal ? ' <small class="fn-man deal" title="цена только для этой реализации">сделка</small>' : l.manual ? ' <small class="fn-man" title="цена вписана вручную">вручную</small>' : ""}<button type="button" class="fn-edit" title="Изменить закупочную цену" data-pedit="${esc(l.code || l.name)}" data-pname="${esc(l.name)}" data-pval="${l.price}" data-pdoc="${esc(d.doc)}"${l.deal ? " data-pdeal=\"1\"" : ""}>✎</button>`}</td><td>${finMoney(l.cost)}</td><td class="${l.margin < 0 ? "neg" : ""}">${finMoney(l.margin)}</td></tr>`).join("")}
@@ -6282,7 +6293,7 @@
       return;
     }
     if(state === "linked"){
-      tgBody.innerHTML = `<div class="tg-linked">✅ Telegram подключён. Сюда приходят ${tgWhat()}.</div><p class="modal-note">📄 Можно переслать боту <b>счёт на оплату</b> или <b>накладную</b> PDF из 1С — он сам сделает заявку на склад.</p>
+      tgBody.innerHTML = `<div class="tg-linked">Telegram подключён. Сюда приходят ${tgWhat()}.</div><p class="modal-note">Можно переслать боту <b>счёт на оплату</b> или <b>накладную</b> PDF из 1С — он сам сделает заявку на склад.</p>
         <div class="modal-actions" style="margin-top:10px">
           <button class="modal-btn danger" id="tgUnlink">Отключить Telegram</button>
         </div>`;
