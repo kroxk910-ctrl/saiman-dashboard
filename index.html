@@ -1708,6 +1708,7 @@
     background:rgb(36,44,58); color:inherit; font:inherit; outline:none; border-radius:15px 15px 0 0;}
   .gsel-find::placeholder{color:rgba(238,243,247,0.5);}
   :root:not(.theme-dark) .gsel-find{background-color:#fff; border-bottom-color:#dde2e7;} :root:not(.theme-dark) .gsel-find::placeholder{color:#8a949e;}
+  .fn-ono{width:130px;} @media (max-width:860px){ .fn-ono{width:100%;} }
   .fn-ofind{display:none;} @media (pointer: coarse), (hover: none){ .fn-ofind{display:block; width:100%; margin-bottom:6px;} }
   .fn-flow{margin-top:12px; padding-top:10px; border-top:1px solid var(--line-soft); display:grid; gap:6px;}
   .fn-flow > div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13.5px; color:var(--ink-soft, var(--ink-faint));}
@@ -5959,7 +5960,7 @@
   function finUnallocHtml(v){
     return `<div class="fn-payblock"><div class="fn-payblock-h">В назначении нет номера заказа — выберите заказ и закрепите</div>
       ${v.pay.unallocated.map(p => `<div class="fn-payrow un"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}<small>${esc(p.why)}</small></span>
-        <span class="fn-setp"><input type="search" class="fn-in fn-ofind" data-ofind="${esc(p.id)}" data-payer="${esc(p.payer)}" placeholder="поиск заказа" aria-label="Поиск заказа"><select class="an-select" data-payorder="${esc(p.id)}" aria-label="Заказ для оплаты">${finOrderOptions(v, p.payer)}</select><button type="button" class="adj-btn" data-payattach="${esc(p.id)}">Закрепить</button>${p.src === "вручную" ? `<button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span><span></span></div>`).join("")}</div>`;
+        <span class="fn-setp"><input type="search" class="fn-in fn-ofind" data-ofind="${esc(p.id)}" data-payer="${esc(p.payer)}" placeholder="поиск заказа" aria-label="Поиск заказа"><select class="an-select" data-payorder="${esc(p.id)}" aria-label="Заказ для оплаты">${finOrderOptions(v, p.payer)}</select><input type="text" class="fn-in fn-ono" data-payno="${esc(p.id)}" inputmode="numeric" placeholder="или № заказа" aria-label="Номер заказа, если его нет в списке" title="Заказа ещё нет в списке (не было ни реализации, ни оплаты) — впишите номер, например 1404"><button type="button" class="adj-btn" data-payattach="${esc(p.id)}">Закрепить</button>${p.src === "вручную" ? `<button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span><span></span></div>`).join("")}</div>`;
   }
   function finPayCell(d, v){
     const k = finPayKind(d), paid = Number(d.paid) || 0;
@@ -6335,9 +6336,16 @@
       e.preventDefault();
       let action = "payAttach", body, done;
       if(pa){
-        const sel = pa.parentElement.querySelector("[data-payorder]");
-        if(!sel.value){ showToast({title: "Выберите заказ", kind: "warn"}); return; }
-        body = {id: pa.dataset.payattach, order: sel.value}; done = "Оплата закреплена";
+        const sel = pa.parentElement.querySelector("[data-payorder]"), no = pa.parentElement.querySelector("[data-payno]");
+        let order = sel.value;
+        if(!order && no && no.value.trim()){
+          // номер заказа, которого ещё нет в отчётах: «1404», «10-1404», «0010-001404»
+          const m = /^(?:0*(\d{1,4})\s*-\s*)?0*(\d{1,7})$/.exec(no.value.trim().replace(/^№\s*/, ""));
+          if(!m){ showToast({title: "Номер заказа — например 1404 или 0010-001404", kind: "warn"}); return; }
+          order = (m[1] || "10") + "-" + m[2];
+        }
+        if(!order){ showToast({title: "Выберите заказ или впишите его номер", kind: "warn"}); return; }
+        body = {id: pa.dataset.payattach, order}; done = sel.value ? "Оплата закреплена" : `Оплата закреплена за заказом ${order.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-")} — сядет на него, когда будет реализация`;
       }else if(pu){ body = {id: pu.dataset.payunpin, order: ""}; done = "Оплата откреплена"; }
       else{
         if(pd.dataset.sure !== "1"){ pd.dataset.sure = "1"; pd.textContent = "точно удалить?"; return; }
