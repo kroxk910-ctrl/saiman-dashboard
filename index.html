@@ -6097,7 +6097,7 @@
     const t = v.total;
     const stats = `<div class="fn-stats">
       <div class="fn-stat"><div class="l">Продано с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций за месяц</div>
-        <div class="fn-flow"><div><span>Поступило на расчётный счёт</span><b class="in">${v.pay ? finMoney(v.pay.monthIn || 0) : "—"}</b></div>${v.pay && v.pay.kaspi && (v.pay.kaspi.count || v.pay.kaspi.back) ? `<div><span>Каспи${v.pay.kaspi.back ? ` <small>за вычетом возвратов ${finMoney(v.pay.kaspi.back)}</small>` : ""}</span><b class="in">${finMoney(v.pay.kaspi.sum)}</b></div>${v.pay.kaspi.points.map(p => `<div class="pt"><span>${esc(p.point)}</span><b>${finMoney(p.sum)}</b></div>`).join("")}` : ""}<div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div></div></div>
+        <div class="fn-flow"><div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div></div></div>
       ${finStockStat()}
       ${finPlanStat(v)}
     </div>`;
