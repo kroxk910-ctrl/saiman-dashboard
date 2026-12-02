@@ -1700,7 +1700,13 @@
   :root:not(.theme-dark) .gsel-opt:hover, :root:not(.theme-dark) .gsel-opt.act{background:#eef1f4;}
   .gsel-opt.sel{font-weight:600;} .gsel-opt.sel::after{content:"✓"; margin-left:auto; color:var(--accent); padding-left:12px;}
   .gsel-opt.ph{color:var(--ink-faint);}
-  .gsel-opt[disabled]{opacity:.45; cursor:default;}
+  .gsel-opt[disabled]{opacity:.45; cursor:default;} .gsel-opt[hidden]{display:none;}
+  .gsel-find{position:sticky; top:-6px; z-index:1; display:block; width:calc(100% + 12px); box-sizing:border-box; margin:-6px -6px 6px; padding:11px 12px; border:0; border-bottom:1px solid rgba(255,255,255,0.12);
+    background:rgb(36,44,58); color:inherit; font:inherit; outline:none; border-radius:15px 15px 0 0;}
+  .gsel-find::placeholder{color:rgba(238,243,247,0.5);}
+  :root:not(.theme-dark) .gsel-find{background-color:#fff; border-bottom-color:#dde2e7;} :root:not(.theme-dark) .gsel-find::placeholder{color:#8a949e;}
+  .fn-ofind{display:none;} @media (pointer: coarse), (hover: none){ .fn-ofind{display:block; width:100%; margin-bottom:6px;} }
+  .gsel-empty{padding:12px; color:var(--ink-faint); font-size:13.5px;}
   @keyframes gselIn{from{opacity:0; transform:translateY(-4px) scale(.98);} to{opacity:1; transform:none;}}
   @media (prefers-reduced-motion: reduce){ .gsel-menu{animation:none;} }
 
@@ -5934,7 +5940,7 @@
   function finUnallocHtml(v){
     return `<div class="fn-payblock"><div class="fn-payblock-h">В назначении нет номера заказа — выберите заказ и закрепите</div>
       ${v.pay.unallocated.map(p => `<div class="fn-payrow un"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}<small>${esc(p.why)}</small></span>
-        <span class="fn-setp"><select class="an-select" data-payorder="${esc(p.id)}" aria-label="Заказ для оплаты">${finOrderOptions(v, p.payer)}</select><button type="button" class="adj-btn" data-payattach="${esc(p.id)}">Закрепить</button>${p.src === "вручную" ? `<button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span><span></span></div>`).join("")}</div>`;
+        <span class="fn-setp"><input type="search" class="fn-in fn-ofind" data-ofind="${esc(p.id)}" data-payer="${esc(p.payer)}" placeholder="поиск заказа" aria-label="Поиск заказа"><select class="an-select" data-payorder="${esc(p.id)}" aria-label="Заказ для оплаты">${finOrderOptions(v, p.payer)}</select><button type="button" class="adj-btn" data-payattach="${esc(p.id)}">Закрепить</button>${p.src === "вручную" ? `<button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span><span></span></div>`).join("")}</div>`;
   }
   function finPayCell(d, v){
     const k = finPayKind(d), paid = Number(d.paid) || 0;
@@ -5949,11 +5955,13 @@
     return `<span class="fn-ship none">не оплачен</span>`;
   }
   // заказы для закрепления оплаты: сначала того же плательщика, потом неоплаченные
-  function finOrderOptions(v, payer){
+  function finOrderOptions(v, payer, q){
     const words = String(payer || "").toLowerCase().replace(/[«»"']/g, " ").split(/\s+/).filter(w => w.length > 2 && !/^(тоо|ип|ао|too)$/.test(w));
     const same = o => words.some(w => String(o.client).toLowerCase().includes(w));
     const list = (v.pay ? v.pay.orders : []).slice().sort((a, b) => (same(b) - same(a)) || ((a.paid < a.sale - 1 ? 0 : 1) - (b.paid < b.sale - 1 ? 0 : 1)));
-    return `<option value="">— выберите заказ —</option>` + list.slice(0, 200).map(o => `<option value="${esc(o.key)}">${esc(o.no)} · ${esc(o.date)} · ${esc(o.client)} · ${finMoney(o.sale)}${o.paid ? ` (оплачено ${finMoney(o.paid)})` : ""}</option>`).join("");
+    const qw = String(q || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const hit = o => { const t = `${o.no} ${o.date} ${o.client} ${o.sale}`.toLowerCase(); return qw.every(w => t.includes(w.replace(/[\s\u00a0]/g, ""))); };
+    return `<option value="">${qw.length ? "— найдено: " + list.filter(hit).length + " —" : "— выберите заказ —"}</option>` + (qw.length ? list.filter(hit) : list).slice(0, 200).map(o => `<option value="${esc(o.key)}">${esc(o.no)} · ${esc(o.date)} · ${esc(o.client)} · ${finMoney(o.sale)}${o.paid ? ` (оплачено ${finMoney(o.paid)})` : ""}</option>`).join("");
   }
   const finShipKind = d => !d.real ? "noreal" : (d.ship && d.ship.shipped) ? "shipped" : (d.ship && !d.ship.noReq && d.ship.status !== "Отменена") ? "work" : "";
   function finSortVal(d, key){
@@ -6215,6 +6223,13 @@
   });
   document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
+  // телефон: поиск заказа над системным списком
+  document.getElementById("finHost").addEventListener("input", e => {
+    const f = e.target.closest("[data-ofind]"); if(!f || !finView) return;
+    const sel = f.parentElement.querySelector("[data-payorder]");
+    sel.innerHTML = finOrderOptions(finView, f.dataset.payer, f.value);
+    if(f.value.trim() && sel.options.length === 2) sel.selectedIndex = 1;
+  });
   document.getElementById("finHost").addEventListener("click", async e => {
     const fc = e.target.closest("[data-fnclose]");
     if(fc){ const dt = fc.closest("details"); dt.open = false; dt.querySelector("summary").focus(); return; }
@@ -6904,21 +6919,44 @@
   (function(){
     const fine = window.matchMedia && matchMedia("(pointer: fine)").matches;
     if(!fine) return;
-    let menu = null, cur = null, act = -1;
+    let menu = null, cur = null, act = -1, btns = [], find = null;
+    const FIND_MIN = 12;   // в списках длиннее — поле поиска сверху
     const close = () => { if(menu){ menu.remove(); menu = null; } if(cur){ cur.focus({preventScroll:true}); } cur = null; act = -1; };
     const pick = (sel, i) => {
       if(sel.selectedIndex !== i){ sel.selectedIndex = i; sel.dispatchEvent(new Event("input", {bubbles:true})); sel.dispatchEvent(new Event("change", {bubbles:true})); }
       close();
     };
-    const mark = () => { if(!menu) return; [...menu.children].forEach((b, i) => b.classList.toggle("act", i === act)); const b = menu.children[act]; if(b) b.scrollIntoView({block:"nearest"}); };
+    const mark = () => { if(!menu) return; btns.forEach((b, i) => b.classList.toggle("act", i === act)); const b = btns[act]; if(b) b.scrollIntoView({block:"nearest"}); };
+    const shown = i => btns[i] && !btns[i].hidden && !btns[i].disabled;
+    // поиск: каждое слово должно встретиться в строке (пробелы в числах не мешают: «1634000» найдёт «1 634 000»)
+    function filter(){
+      const words = find.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let n = 0;
+      btns.forEach((b, i) => {
+        const t = b.textContent.toLowerCase(), tc = t.replace(/[\s\u00a0]/g, "");
+        b.hidden = i > 0 && words.length > 0 && !words.every(w => t.includes(w) || tc.includes(w));
+        if(!b.hidden && i > 0) n++;
+      });
+      let empty = menu.querySelector(".gsel-empty");
+      if(!n && words.length){ if(!empty){ empty = document.createElement("div"); empty.className = "gsel-empty"; empty.textContent = "Ничего не нашлось"; menu.appendChild(empty); } }
+      else if(empty) empty.remove();
+      act = words.length ? btns.findIndex((b, i) => i > 0 && shown(i)) : cur.selectedIndex;
+      mark();
+    }
     function open(sel){
       close(); cur = sel;
-      menu = document.createElement("div"); menu.className = "gsel-menu"; menu.setAttribute("role", "listbox");
+      menu = document.createElement("div"); menu.className = "gsel-menu"; menu.setAttribute("role", "listbox"); btns = []; find = null;
+      if(sel.options.length > FIND_MIN){
+        find = document.createElement("input"); find.type = "search"; find.className = "gsel-find"; find.placeholder = "Поиск: номер, клиент, сумма";
+        find.setAttribute("aria-label", "Поиск по списку"); find.autocomplete = "off";
+        find.addEventListener("input", filter);
+        menu.appendChild(find);
+      }
       [...sel.options].forEach((o, i) => {
         const b = document.createElement("button"); b.type = "button"; b.className = "gsel-opt" + (i === sel.selectedIndex ? " sel" : "") + (!o.value && i === 0 ? " ph" : "");
         b.textContent = o.textContent; b.disabled = o.disabled; b.setAttribute("role", "option");
         b.addEventListener("click", () => pick(sel, i));
-        menu.appendChild(b);
+        menu.appendChild(b); btns.push(b);
       });
       document.body.appendChild(menu);
       const r = sel.getBoundingClientRect(), mh = menu.offsetHeight, mw = Math.max(r.width, menu.offsetWidth);
@@ -6926,6 +6964,7 @@
       const below = innerHeight - r.bottom - 8, top = below >= Math.min(mh, 200) || below > r.top ? r.bottom + 6 : Math.max(8, r.top - mh - 6);
       menu.style.top = top + "px"; menu.style.left = Math.max(8, Math.min(r.left, innerWidth - mw - 8)) + "px";
       act = sel.selectedIndex; mark();
+      if(find) find.focus({preventScroll: true});
     }
     document.addEventListener("mousedown", e => {
       const sel = e.target.closest && e.target.closest("select");
@@ -6935,10 +6974,11 @@
     document.addEventListener("keydown", e => {
       if(!menu || !cur) return;
       const n = cur.options.length;
+      const typing = find && e.target === find;
       if(e.key === "Escape"){ e.preventDefault(); close(); }
-      else if(e.key === "ArrowDown"){ e.preventDefault(); do{ act = Math.min(n - 1, act + 1); }while(act < n - 1 && cur.options[act].disabled); mark(); }
-      else if(e.key === "ArrowUp"){ e.preventDefault(); do{ act = Math.max(0, act - 1); }while(act > 0 && cur.options[act].disabled); mark(); }
-      else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); if(act >= 0 && !cur.options[act].disabled) pick(cur, act); }
+      else if(e.key === "ArrowDown"){ e.preventDefault(); let i = act; do{ i++; }while(i < n && !shown(i)); if(i < n) act = i; mark(); }
+      else if(e.key === "ArrowUp"){ e.preventDefault(); let i = act; do{ i--; }while(i >= 0 && !shown(i)); if(i >= 0) act = i; mark(); }
+      else if(e.key === "Enter" || (e.key === " " && !typing)){ e.preventDefault(); if(act >= 0 && shown(act)) pick(cur, act); }
       else if(e.key === "Tab") close();
     }, true);
     addEventListener("resize", () => close());
