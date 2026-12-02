@@ -1505,8 +1505,7 @@
   /* блик: светлая дуга по верхнему краю */
   :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .sv-card, .fn-payblock)::before{
     content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
-    background:radial-gradient(120% 60% at 20% -10%, rgba(255,255,255,0.22), transparent 55%),
-               radial-gradient(80% 40% at 100% 0%, rgba(255,255,255,0.08), transparent 60%);
+    background:radial-gradient(130% 90% at 18% -25%, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.075) 18%, rgba(255,255,255,0.045) 34%, rgba(255,255,255,0.022) 50%, rgba(255,255,255,0.008) 64%, rgba(255,255,255,0) 80%);
   }
   :root.theme-dark #view-finance .fn-list{overflow:hidden;}
   :root.theme-dark #view-finance .fn-stat{padding:18px 20px;}
@@ -1843,9 +1842,9 @@
     mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);}
   /* блик: широкая мягкая дуга света по верху панели */
   :root.theme-dark :is(.table-wrap, .stats, .an-card, .gz-card, .gz-pin, .sv-card, .modal-box){background-image:
-      radial-gradient(120% 70% at 18% -20%, rgba(255,255,255,0.10), transparent 55%), var(--glass-panel) !important;}
+      radial-gradient(130% 90% at 18% -25%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.075) 18%, rgba(255,255,255,0.045) 34%, rgba(255,255,255,0.022) 50%, rgba(255,255,255,0.008) 64%, rgba(255,255,255,0) 80%), var(--glass-panel) !important;}
   :root.theme-dark #view-finance :is(.fn-stat, .fn-list, .fn-payblock)::before{opacity:1;
-    background:radial-gradient(120% 70% at 18% -20%, rgba(255,255,255,0.12), transparent 55%), radial-gradient(70% 40% at 100% 0%, rgba(255,255,255,0.05), transparent 60%);}
+    background:radial-gradient(130% 90% at 18% -25%, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.075) 18%, rgba(255,255,255,0.045) 34%, rgba(255,255,255,0.022) 50%, rgba(255,255,255,0.008) 64%, rgba(255,255,255,0) 80%);}
   /* капсула разделов — тоже живое стекло */
   :root.theme-dark body .tabs{background:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.025)) !important;}
   :root.theme-dark body .tab-btn.active{background:linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.07)) !important;
