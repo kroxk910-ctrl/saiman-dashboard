@@ -6228,9 +6228,9 @@
   }
   // «г. Алматы, пр. Райымбека д. 200/6» → «Алматы, Райымбека 200/6»
   function kaspiPoint(a){ return String(a || "").replace(/^г\.\s*/, "").replace(/(^|\s)(ул|пр|мкр|просп|пр-т)\.\s*/gi, "$1").replace(/\s*д\.\s*/g, " ").replace(/\s+/g, " ").trim(); }
-  async function readStatementPdf(file){
+  async function readStatementBytes(bytes){
     const lib = await loadPdfjs();
-    const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+    const doc = await lib.getDocument({data: bytes}).promise;
     const pages = [];
     for(let n = 1; n <= doc.numPages; n++){
       const pg = await doc.getPage(n), h = pg.getViewport({scale: 1}).height, tc = await pg.getTextContent();
@@ -6240,20 +6240,38 @@
     if(/Детальная информация по операциям/.test(first)) return kaspiParse(pages);
     return Object.assign(forteParse(pages), {kind: "forte"});
   }
-  async function kaspiImport(st, btn){
-    if(!st.rows.length) throw new Error("В выписке Каспи нет операций");
-    const buy = st.rows.filter(r => r.type === "Покупка" && r.amount > 0), back = st.rows.filter(r => r.type === "Возврат");
-    const sb = buy.reduce((a, r) => a + r.amount, 0), rb = back.reduce((a, r) => a + Math.abs(r.amount), 0);
-    if(st.totals.sales && Math.abs(sb - st.totals.sales) > 0.01 || st.totals.returns && Math.abs(rb - Math.abs(st.totals.returns)) > 0.01)
-      throw new Error(`Выписка прочиталась не полностью: продажи ${fmtNum(Math.round(sb))} ₸ вместо ${fmtNum(Math.round(st.totals.sales))} ₸. Ничего не загружено, сообщите администратору.`);
-    const row = (r, dir) => ({dir, date: r.date, doc: r.op, payer: kaspiPoint(r.addr) || "Каспи", bin: "", amount: Math.abs(r.amount),
-      purpose: [r.time, r.channel, r.method, r.details].filter(Boolean).join(" · ")});
-    btn.textContent = "Загружаю…";
-    const res = await api("payImport", {bank: "Kaspi", period: st.from + " - " + st.to, rows: buy.map(r => row(r, "in")).concat(back.map(r => row(r, "back")))});
+  // Разобранная выписка → в «Оплаты». Возвращает {title, body, kind} для уведомления; при ошибке бросает исключение.
+  async function importStatement(st){
     const per = st.from === st.to ? "за " + st.from : st.from + "–" + st.to;
-    showToast({title: res.added || res.addedBack ? `Каспи ${per}: загружено оплат — ${res.added}, на ${fmtNum(res.sum)} ₸` : "Новых операций нет — эта выписка уже загружена",
-      body: [res.addedBack ? `возвраты: ${res.addedBack} на ${fmtNum(res.sumBack)} ₸` : "", res.skipped ? `уже были загружены: ${res.skipped}` : ""].filter(Boolean).join(" · ")});
-    await finLoad();
+    if(st.kind === "kaspi"){
+      if(!st.rows.length) throw new Error("В выписке Каспи нет операций");
+      const buy = st.rows.filter(r => r.type === "Покупка" && r.amount > 0), back = st.rows.filter(r => r.type === "Возврат");
+      const sb = buy.reduce((a, r) => a + r.amount, 0), rb = back.reduce((a, r) => a + Math.abs(r.amount), 0);
+      if(st.totals.sales && Math.abs(sb - st.totals.sales) > 0.01 || st.totals.returns && Math.abs(rb - Math.abs(st.totals.returns)) > 0.01)
+        throw new Error(`Выписка прочиталась не полностью: продажи ${fmtNum(Math.round(sb))} ₸ вместо ${fmtNum(Math.round(st.totals.sales))} ₸. Ничего не загружено, сообщите администратору.`);
+      const row = (r, dir) => ({dir, date: r.date, doc: r.op, payer: kaspiPoint(r.addr) || "Каспи", bin: "", amount: Math.abs(r.amount),
+        purpose: [r.time, r.channel, r.method, r.details].filter(Boolean).join(" · ")});
+      const res = await api("payImport", {bank: "Kaspi", period: st.from + " - " + st.to, rows: buy.map(r => row(r, "in")).concat(back.map(r => row(r, "back")))});
+      return {title: res.added || res.addedBack ? `Каспи ${per}: загружено оплат — ${res.added}, на ${fmtNum(res.sum)} ₸` : `Каспи ${per}: новых операций нет — эта выписка уже загружена`,
+        body: [res.addedBack ? `возвраты: ${res.addedBack} на ${fmtNum(res.sumBack)} ₸` : "", res.skipped ? `уже были загружены: ${res.skipped}` : ""].filter(Boolean).join(" · ")};
+    }
+    if(!st.rows.length || !st.own) throw new Error("Это не похоже на выписку Forte по лицевому счёту или Kaspi Pay");
+    if(st.totals){
+      const d = st.rows.reduce((a, r) => a + r.debit, 0), c = st.rows.reduce((a, r) => a + r.credit, 0);
+      if(Math.abs(d - st.totals.debit) > 0.01 || Math.abs(c - st.totals.credit) > 0.01)
+        throw new Error(`Выписка прочиталась не полностью: поступления ${fmtNum(Math.round(c))} ₸ вместо ${fmtNum(Math.round(st.totals.credit))} ₸. Ничего не загружено, сообщите администратору.`);
+    }
+    // берём только поступления от других: свои переводы между счетами и списания не нужны
+    const inc = st.rows.filter(r => r.credit > 0 && r.bin !== st.own);
+    const own = st.rows.filter(r => r.credit > 0 && r.bin === st.own).length;
+    // из списаний — только переводы заводу (Корпорация Сайман); зарплаты и прочие расходы не загружаем
+    const fac = st.rows.filter(r => r.debit > 0 && (r.toBin === FACTORY_BIN || /сайман/i.test(r.to)));
+    if(!inc.length && !fac.length) return {title: `Выписка ${per}: поступлений от покупателей нет`, body: own ? `свои переводы: ${own}` : "", kind: "warn"};
+    const res = await api("payImport", {bank: "Forte", period: st.from + " - " + st.to,
+      rows: inc.map(r => ({date: r.date, doc: r.doc, payer: r.payer, bin: r.bin, amount: r.credit, purpose: r.purpose}))
+        .concat(fac.map(r => ({dir: "out", date: r.date, doc: r.doc, payer: r.to, bin: r.toBin, amount: r.debit, purpose: r.purpose})))});
+    const parts = [res.addedOut ? `перевод заводу: ${fmtNum(res.sumOut)} ₸` : "", res.skipped ? `уже были загружены: ${res.skipped}` : "", own ? `свои переводы между счетами пропущены: ${own}` : ""].filter(Boolean).join(" · ");
+    return {title: res.added ? `Выписка Forte ${per}: добавлено ${res.added} поступлений на ${fmtNum(res.sum)} ₸` : res.addedOut ? `Выписка Forte ${per}: добавлен перевод заводу` : `Выписка Forte ${per}: новых платежей нет — уже загружена`, body: parts};
   }
   document.getElementById("payPdfBtn").addEventListener("click", () => document.getElementById("payPdfFile").click());
   document.getElementById("payPdfFile").addEventListener("change", async e => {
@@ -6261,31 +6279,42 @@
     if(!file) return;
     const btn = document.getElementById("payPdfBtn"); btn.disabled = true; btn.textContent = "Читаю выписку…";
     try{
-      const st = await readStatementPdf(file);
-      if(st.kind === "kaspi"){ await kaspiImport(st, btn); return; }
-      if(!st.rows.length || !st.own) throw new Error("Это не похоже на выписку Forte по лицевому счёту");
-      if(st.totals){
-        const d = st.rows.reduce((a, r) => a + r.debit, 0), c = st.rows.reduce((a, r) => a + r.credit, 0);
-        if(Math.abs(d - st.totals.debit) > 0.01 || Math.abs(c - st.totals.credit) > 0.01)
-          throw new Error(`Выписка прочиталась не полностью: поступления ${fmtNum(Math.round(c))} ₸ вместо ${fmtNum(Math.round(st.totals.credit))} ₸. Ничего не загружено, сообщите администратору.`);
-      }
-      // берём только поступления от других: свои переводы между счетами и списания не нужны
-      const inc = st.rows.filter(r => r.credit > 0 && r.bin !== st.own);
-      const own = st.rows.filter(r => r.credit > 0 && r.bin === st.own).length;
-      // из списаний — только переводы заводу (Корпорация Сайман); зарплаты и прочие расходы не загружаем
-      const fac = st.rows.filter(r => r.debit > 0 && (r.toBin === FACTORY_BIN || /сайман/i.test(r.to)));
-      if(!inc.length && !fac.length){ showToast({title: "В выписке нет поступлений от покупателей", body: own ? `свои переводы: ${own}` : "", kind: "warn"}); return; }
+      const st = await readStatementBytes(new Uint8Array(await file.arrayBuffer()));
       btn.textContent = "Загружаю…";
-      const res = await api("payImport", {bank: "Forte", period: st.from + " - " + st.to,
-        rows: inc.map(r => ({date: r.date, doc: r.doc, payer: r.payer, bin: r.bin, amount: r.credit, purpose: r.purpose}))
-          .concat(fac.map(r => ({dir: "out", date: r.date, doc: r.doc, payer: r.to, bin: r.toBin, amount: r.debit, purpose: r.purpose})))});
-      const parts = [res.addedOut ? `перевод заводу: ${fmtNum(res.sumOut)} ₸` : "", res.skipped ? `уже были загружены: ${res.skipped}` : "", own ? `свои переводы между счетами пропущены: ${own}` : ""].filter(Boolean).join(" · ");
-      const per = st.from === st.to ? "за " + st.from : st.from + "–" + st.to;
-      showToast({title: res.added ? `Выписка ${per}: добавлено ${res.added} поступлений на ${fmtNum(res.sum)} ₸` : res.addedOut ? `Выписка ${per}: добавлен перевод заводу` : "Новых платежей нет — эта выписка уже загружена", body: parts});
+      showToast(await importStatement(st));
       await finLoad();
     }catch(err){ showToast({title: "Выписка не загрузилась", body: err.message, kind: "warn"}); }
     finally{ btn.disabled = false; btn.textContent = "Загрузить выписку"; }
   });
+  // Выписки, которые руководитель отправил боту в Telegram: бот их сохраняет, а разбирает сайт (тем же способом, что и кнопка),
+  // как только дашборд открыт у админа или руководителя. Итог бот пишет тому, кто прислал.
+  let stmtBusy = false;
+  async function processBotStatements(){
+    if(stmtBusy || !seesAnalytics()) return;
+    stmtBusy = true;
+    try{
+      const res = await api("stmtPending", {});
+      const items = (res && res.items) || [];
+      for(const it of items){
+        let done;
+        try{
+          const bin = atob(it.b64), bytes = new Uint8Array(bin.length);
+          for(let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+          const msg = await importStatement(await readStatementBytes(bytes));
+          done = {id: it.id, ok: true, summary: msg.title + (msg.body ? " (" + msg.body + ")" : "")};
+          showToast({title: "Из Telegram: " + msg.title, body: msg.body || "", kind: msg.kind});
+        }catch(err){
+          done = {id: it.id, ok: false, summary: err.message};
+          showToast({title: "Выписка из Telegram не загрузилась", body: (it.name ? it.name + ": " : "") + err.message, kind: "warn"});
+        }
+        await api("stmtDone", done);
+      }
+      if(items.length && finView) await finLoad();
+    }catch(e){ /* сервер недоступен — попробуем в следующий раз */ }
+    finally{ stmtBusy = false; }
+  }
+  setInterval(() => { if(currentUser && !document.hidden) processBotStatements(); }, 3 * 60 * 1000);
+  setTimeout(() => { if(currentUser) processBotStatements(); }, 4000);
 
   document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
   document.getElementById("finMonthSel").addEventListener("change", e => { finMonthPick = e.target.value; finView = null; finLoad(); });
