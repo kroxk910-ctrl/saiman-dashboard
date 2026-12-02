@@ -5978,7 +5978,6 @@
     const list = v.docs.filter(d => {
       if(finChip === "low" && !finDocLevel(d)) return false;
       if(finChip === "nopay" && !finNoPay(d)) return false;
-      if(finChip === "not1c" && !finNot1c(d)) return false;
       if(finShipFilter && finShipKind(d) !== finShipFilter) return false;
       if(finPayFilter && finPayKind(d) !== finPayFilter) return false;
       if(!q) return true;
@@ -6083,7 +6082,6 @@
     const chips = [
       {key: "nopay", label: "Реализация есть, не оплачено", n: hasPay ? v.docs.filter(finNoPay).length : 0, tone: "wait"},
       {key: "waiting", label: "Оплачено, реализации нет", n: v.pay ? v.pay.waiting.length : 0, tone: "bad"},
-      {key: "not1c", label: "В банке есть, в 1С не проведено", n: v.docs.filter(finNot1c).length, tone: "acc"},
       {key: "unalloc", label: "Неразнесённые оплаты", n: v.pay ? v.pay.unallocated.length : 0, tone: "acc"},
       {key: "low", label: `Наценка ниже ${FIN_LOW_MARKUP}%`, n: v.docs.filter(d => finDocLevel(d)).length, tone: "wait"},
       {key: "noprice", label: "Нет закупочной цены", n: v.missing.length, tone: "acc"}
