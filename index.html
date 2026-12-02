@@ -1325,6 +1325,8 @@
   .fn-doc.miss > summary{box-shadow:inset 3px 0 0 var(--wait);}
   .fn-doc .doc{color:var(--ink-dim); font-size:12px;} .fn-doc .doc small{display:block; color:var(--ink); font-size:12px; margin-top:2px;} .fn-doc .doc small.none{color:var(--ink-faint);}
   .fn-ship{font-size:12px; font-weight:600;} .fn-ship small{display:block; font-weight:400; color:var(--ink-faint); font-size:11px;}
+  .fn-ship.acc{color:var(--accent);} .fn-ship small.warn{color:var(--danger); font-weight:600;}
+  .fn-old{margin-top:4px;} .fn-old > summary{cursor:pointer; padding:8px 0; font-size:13px; color:var(--ink-faint); border-top:1px solid var(--line-soft);}
   .fn-ship.ok{color:var(--ok);} .fn-ship.wait{color:var(--wait);} .fn-ship.bad{color:var(--danger);} .fn-ship.none{color:var(--ink-faint); font-weight:400;}
   .n{text-align:right; white-space:nowrap;} .mg{font-weight:600; color:var(--ok);} .neg{color:var(--danger) !important;}
   .fn-tot{font-weight:700; background:var(--panel-2);}
@@ -5907,15 +5909,32 @@
   let finView = null, finMonthPick = "", finChip = "";   // finChip: low | nopay | waiting | unalloc | noprice
   let finSort = {key: "date", dir: -1}, finQuery = "", finShipFilter = "", finPayFilter = "";
   // оплата заказа: paid — оплачен (допуск 1 ₸), part — частично, unpaid — нет оплат
-  const finPayKind = d => { const paid = Number(d.paid) || 0; return paid >= d.sale - 1 && d.sale > 0 ? "paid" : paid > 0 ? "part" : "unpaid"; };
+  // если есть расчёты 1С по заказу — статус по ним (конечный долг клиента), иначе по оплатам из банка
+  const finPayKind = d => {
+    if(d.pay1c){ const debt = d.pay1c.debt; return debt < 1 ? "paid" : (d.pay1c.dec > 0 || debt < d.sale - 1) ? "part" : "unpaid"; }
+    const paid = Number(d.paid) || 0; return paid >= d.sale - 1 && d.sale > 0 ? "paid" : paid > 0 ? "part" : "unpaid";
+  };
+  const finPaidAmt = d => d.pay1c ? Math.max(0, d.sale - d.pay1c.debt) : (Number(d.paid) || 0);
+  // банк показывает оплату, а в 1С её ещё не провели
+  const finNot1c = d => !!d.pay1c && (Number(d.paid) || 0) > finPaidAmt(d) + 1;
   function finDocPays(d){
-    if(!d.pays || !d.pays.length) return "";
-    return `<div class="fn-pays"><b>Оплаты</b>${d.pays.map(p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}</span><span class="fn-payhow">${esc(p.how)}</span>
+    const c = d.pay1c ? `<div class="fn-pays"><b>Расчёты по 1С</b><div class="fn-payrow"><span>реализовано</span><span class="n">${finMoney(d.pay1c.inc)}</span><span class="fn-payw">оплачено ${finMoney(d.pay1c.dec)}${d.pay1c.debt >= 1 ? ` · <b>долг клиента ${finMoney(d.pay1c.debt)}</b>` : ""}${d.pay1c.adv >= 1 ? ` · предоплата ${finMoney(d.pay1c.adv)}` : ""}</span><span class="fn-payhow">по всему заказу</span><span></span></div></div>` : "";
+    if(!d.pays || !d.pays.length) return c;
+    return c + `<div class="fn-pays"><b>Оплаты из банка</b>${d.pays.map(p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}</span><span class="fn-payhow">${esc(p.how)}</span>
       <span>${p.manual ? `<button type="button" class="fn-plan-edit" data-payunpin="${esc(p.id)}">открепить</button>` : ""}${p.src === "вручную" ? ` <button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span></div>`).join("")}</div>`;
   }
+  const finOldDate = s => { const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(s || ""); return !!m && (Date.now() - new Date(+m[3], m[2] - 1, +m[1])) / 864e5 > 90; };
+  const finFullNo = no => /^\d+-\d+$/.test(no) ? no.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-") : no;
   function finWaitingHtml(v){
-    return `<div class="fn-payblock bad"><div class="fn-payblock-h">Оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
-      ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(/^\d+-\d+$/.test(w.no) ? w.no.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-") : w.no)}</b> · ${esc(w.payer)}</span><span class="fn-payhow">${w.pays.length > 1 ? w.pays.length + " платежа" : ""}</span><span></span></div>`).join("")}</div>`;
+    const pre = v.c1 ? v.c1.prepaid : [];
+    const old = finOldDate;
+    const preRow = p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.adv)}</span><span class="fn-payw"><b>Заказ ${esc(p.no)}</b> · ${esc(p.client)}</span><span class="fn-payhow">${p.inc ? `отгружено ${finMoney(p.inc)} из ${finMoney(p.dec)}` : "реализации нет"}</span><span></span></div>`;
+    const fresh = pre.filter(p => !old(p.date)), stale = pre.filter(p => old(p.date));
+    const c1 = pre.length ? `<div class="fn-payblock bad"><div class="fn-payblock-h">По 1С: клиент заплатил больше, чем ему отгрузили — предоплата ${finMoney(pre.reduce((a, p) => a + p.adv, 0))}</div>
+      ${fresh.map(preRow).join("")}${stale.length ? `<details class="fn-old"><summary>заказы старше 3 месяцев — ${stale.length} на ${finMoney(stale.reduce((a, p) => a + p.adv, 0))}</summary>${stale.map(preRow).join("")}</details>` : ""}</div>` : "";
+    if(!(v.pay && v.pay.waiting.length)) return c1;
+    return c1 + `<div class="fn-payblock bad"><div class="fn-payblock-h">Банк: оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
+      ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(finFullNo(w.no))}</b> · ${esc(w.payer)}</span><span class="fn-payhow">${w.pays.length > 1 ? w.pays.length + " платежа" : ""}</span><span></span></div>`).join("")}</div>`;
   }
   function finUnallocHtml(v){
     return `<div class="fn-payblock"><div class="fn-payblock-h">В назначении нет номера заказа — выберите заказ и закрепите</div>
@@ -5924,6 +5943,11 @@
   }
   function finPayCell(d, v){
     const k = finPayKind(d), paid = Number(d.paid) || 0;
+    if(d.pay1c){
+      const nb = finNot1c(d) ? `<small class="warn" title="В выписке банка оплата есть, бухгалтерия её ещё не провела">банк ${finMoney(paid)} · в 1С нет</small>` : "";
+      if(k === "paid") return `<span class="fn-ship ok" title="По 1С долга по заказу нет">Оплачен<small>по 1С</small></span>`;
+      return `<span class="fn-ship ${nb ? "acc" : k === "part" ? "wait" : "none"}" title="Конечный долг клиента по заказу в 1С">${k === "part" ? "Частично" : "не оплачен"}<small>долг ${finMoney(d.pay1c.debt)}</small>${nb}</span>`;
+    }
     if(!(v.pay && v.pay.count)) return `<span class="fn-ship none" title="Оплат ещё не загружали">—</span>`;
     if(k === "paid") return `<span class="fn-ship ok">Оплачен${d.pays && d.pays.length ? `<small>${esc(d.pays[d.pays.length - 1].date)}</small>` : ""}</span>`;
     if(k === "part") return `<span class="fn-ship wait">Частично<small>ост. ${finMoney(d.sale - paid)}</small></span>`;
@@ -5944,7 +5968,7 @@
       case "doc": return String(d.doc);
       case "client": return String(d.client || "").toLowerCase();
       case "ship": return ({noreal: 0, work: 1, "": 2, shipped: 3})[finShipKind(d)];
-      case "pay": return d.sale > 0 ? (Number(d.paid) || 0) / d.sale : 0;
+      case "pay": return d.sale > 0 ? finPaidAmt(d) / d.sale : 0;
       case "mk": { const m = d.missing ? null : finMarkup(d.margin, d.cost); return m == null ? -1e9 : m; }
       default: return Number(d[key]) || 0;
     }
@@ -5955,6 +5979,7 @@
     const list = v.docs.filter(d => {
       if(finChip === "low" && !finDocLevel(d)) return false;
       if(finChip === "nopay" && !finNoPay(d)) return false;
+      if(finChip === "not1c" && !finNot1c(d)) return false;
       if(finShipFilter && finShipKind(d) !== finShipFilter) return false;
       if(finPayFilter && finPayKind(d) !== finPayFilter) return false;
       if(!q) return true;
@@ -6045,7 +6070,7 @@
     const sel = document.getElementById("finMonthSel");
     const months = v.months.includes(v.month) ? v.months : [v.month].concat(v.months);
     sel.innerHTML = months.map(m => `<option value="${m}"${m === v.month ? " selected" : ""}>${esc(finMonthName(m))}</option>`).join("");
-    document.getElementById("finUpd").textContent = v.loadedAt ? "продажи из 1С на " + v.loadedAt : "";
+    document.getElementById("finUpd").textContent = [v.loadedAt ? "продажи из 1С на " + v.loadedAt : "", v.c1 && v.c1.loadedAt ? "расчёты на " + v.c1.loadedAt : ""].filter(Boolean).join(" · ");
     const t = v.total;
     const stats = `<div class="fn-stats">
       <div class="fn-stat"><div class="l">Продажи с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций${v.pay && v.pay.count ? ` · поступило ${finMoney(v.pay.monthIn)}` : ""}</div></div>
@@ -6054,17 +6079,18 @@
     </div>`;
     const missing = v.missing.length ? `<div class="fn-miss"><div class="fn-miss-h">Нет закупочной цены — впишите, вал пересчитается</div>
       ${v.missing.map(m => `<div class="fn-miss-r"><b>${esc(m.code || "без кода")}</b><span>${esc(m.name)}</span>${priceInput(m.code || m.name, m.name)}</div>`).join("")}</div>` : "";
-    const hasPay = !!(v.pay && v.pay.count);
+    const hasPay = !!(v.pay && v.pay.count) || !!v.c1;
     const chips = [
       {key: "nopay", label: "Реализация есть, не оплачено", n: hasPay ? v.docs.filter(finNoPay).length : 0, tone: "wait"},
-      {key: "waiting", label: "Оплачено, реализации нет", n: v.pay ? v.pay.waiting.length : 0, tone: "bad"},
+      {key: "waiting", label: "Оплачено, реализации нет", n: (v.pay ? v.pay.waiting.length : 0) + (v.c1 ? v.c1.prepaid.filter(p => !finOldDate(p.date)).length : 0) || (v.c1 ? v.c1.prepaid.length : 0), tone: "bad"},
+      {key: "not1c", label: "В банке есть, в 1С не проведено", n: v.docs.filter(finNot1c).length, tone: "acc"},
       {key: "unalloc", label: "Неразнесённые оплаты", n: v.pay ? v.pay.unallocated.length : 0, tone: "acc"},
       {key: "low", label: `Наценка ниже ${FIN_LOW_MARKUP}%`, n: v.docs.filter(d => finDocLevel(d)).length, tone: "wait"},
       {key: "noprice", label: "Нет закупочной цены", n: v.missing.length, tone: "acc"}
     ].filter(c => c.n);
     if(finChip && !chips.some(c => c.key === finChip)) finChip = "";
     const shown = finVisibleDocs(v), filtered = shown.length !== v.docs.length;
-    const st = shown.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; a.paid += Number(d.paid) || 0; return a; }, {sale: 0, cost: 0, margin: 0, paid: 0});
+    const st = shown.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; a.paid += finPaidAmt(d); return a; }, {sale: 0, cost: 0, margin: 0, paid: 0});
     document.getElementById("finTools").hidden = !v.docs.length;
     document.getElementById("finCount").textContent = filtered ? `${shown.length} из ${v.docs.length}` : "";
     { const sel = document.getElementById("finSortSel"), val = finSort.key + ":" + finSort.dir; if([...sel.options].some(o => o.value === val)) sel.value = val; }
@@ -6084,7 +6110,7 @@
     host.innerHTML = chipBar + (v.docs.length ? `<div class="fn-list">
       <div class="fn-hdr">${hd("date", "Дата")}${hd("doc", "Документ")}${hd("client", "Покупатель")}${hd("ship", "Склад")}${hd("pay", "Оплата")}${hd("sale", "Продажа с НДС", "n")}${hd("cost", "Закупка", "n")}${hd("margin", "Вал", "n")}</div>
       ${rows || `<div class="fn-empty">Ничего не нашлось — измените поиск или фильтр</div>`}
-      <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span>${v.pay && v.pay.count ? `<small class="fn-totpaid">оплачено ${finMoney(st.paid)}</small>` : ""}</span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
+      <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span>${hasPay ? `<small class="fn-totpaid">оплачено ${finMoney(st.paid)}</small>` : ""}</span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
     </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
