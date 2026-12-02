@@ -565,7 +565,11 @@
   .detail-grid{
     display:grid; grid-template-columns:repeat(3,1fr); gap:14px;
   }
-  .detail-grid-4{grid-template-columns:repeat(4,1fr);}
+  .detail-grid-4{grid-template-columns:repeat(4,1fr);} .detail-grid-5{grid-template-columns:repeat(5,1fr);}
+  .pl-cost{display:flex; flex-direction:column;} .pl-cost .detail-label{color:var(--accent);}
+  .pl-cost-btn{align-self:flex-start; font:inherit; font-weight:600; color:var(--ink); background:none; border:0; border-bottom:1px dashed color-mix(in srgb, var(--accent) 60%, transparent); padding:0 0 1px; cursor:pointer;}
+  .pl-cost-btn.empty{color:var(--accent); font-weight:500;} .pl-cost-btn:hover{color:var(--accent);}
+  .pl-man{font-size:11px; font-weight:500; color:var(--ink-faint); margin-left:4px;}
   .detail-grid > div{display:flex; flex-direction:column; gap:2px;}
   .detail-label{
     font-size:12px; color:var(--ink-faint); text-transform:uppercase;
@@ -723,7 +727,7 @@
     #stockTableHost tbody td.code, #stockTableHost tbody td.name{white-space:normal !important; overflow-wrap:anywhere; word-break:break-word;}
     :is(#stockTableHost, #pricelistTableHost) tr.group-row td, :is(#stockTableHost, #pricelistTableHost) tr[class*="group"] td{white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis;}
     td.name{max-width:none; white-space:normal;}
-    .detail-grid-4{grid-template-columns:repeat(2,1fr); gap:10px 14px;}
+    .detail-grid-4, .detail-grid-5{grid-template-columns:repeat(2,1fr); gap:10px 14px;}
   }
 
   /* ===== v2: склад, роли, заявки, посадки ===== */
@@ -1153,7 +1157,7 @@
     #stockTableHost td.num{white-space:nowrap !important;}
     #stockTableHost td.code{white-space:nowrap !important;}
     #stockTableHost table{table-layout:auto; width:100%;}
-    .detail-grid, .detail-grid-4{grid-template-columns:repeat(3, minmax(0, 1fr)) !important; gap:8px 10px !important;}
+    .detail-grid, .detail-grid-4, .detail-grid-5{grid-template-columns:repeat(3, minmax(0, 1fr)) !important; gap:8px 10px !important;}
     tr.detail-row td{white-space:normal !important;}
     tr.detail-row > td:first-child:empty{padding:0 !important; width:14px;}
     .detail-grid > div{min-width:0; overflow-wrap:break-word;}
@@ -3355,7 +3359,7 @@
   // ---------- Server calls ----------
   // Свежие данные, пришедшие вместе с ответом (вход, любое действие) — следующему syncAll не нужен отдельный запрос
   let freshPayload = null;
-  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData", "gasData", "finMargin"];
+  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData", "gasData", "finMargin", "purchasePrices"];
   // Google иногда сбоит: отдаёт свою HTML-страницу ошибки или теряет тело запроса (тогда отвечает как на простое
   // открытие ссылки — «Сервис работает»). Чтение в таких случаях тихо повторяем; запись — только если запрос
   // точно не дошёл до скрипта (второй случай), иначе сообщаем, чтобы не задвоить.
@@ -4300,7 +4304,54 @@
     return new Blob([buf], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   }
 
+  // закупочная цена (кат. A) в прайсе — только админ и руководитель; правится на месте, сразу идёт в вал и стоимость склада
+  let plCost = null, plCostBusy = false;
+  const plCostKey = code => { const c = String(code || "").trim(); return [c, c.replace(/\s*\(компл\)\s*$/i, "/компл")].map(normCode); };
+  function plCostOf(r){ if(!plCost) return null; for(const k of plCostKey(r.code)) if(plCost.prices[k] > 0) return {price: plCost.prices[k], manual: k in plCost.manual, list: plCost.manual[k] || 0}; return null; }
+  function plCostCell(r){
+    const c = plCostOf(r);
+    const tip = !plCost ? "Загружаю…" : c && c.manual ? `Вписана вручную${c.list ? " · по прайсу завода " + fmtNum(c.list) : ""}. Нажмите, чтобы изменить` : "Нажмите, чтобы изменить закупочную цену";
+    return `<div class="pl-cost"><span class="detail-label">A · закупка</span><button type="button" class="pl-cost-btn${c ? "" : " empty"}" data-plcode="${esc(r.code)}" data-plname="${esc(r.name)}" data-plprice="${c ? c.price : ""}" data-plman="${c && c.manual ? 1 : ""}" title="${esc(tip)}">${!plCost ? "…" : c ? fmtNum(c.price) : "+ цена"}${c && c.manual ? ` <span class="pl-man">вручную</span>` : ""}</button></div>`;
+  }
+  async function loadPlCost(force){
+    if(!seesAnalytics() || plCostBusy || (plCost && !force)) return;
+    plCostBusy = true;
+    try{ const r = await api("purchasePrices", {}); plCost = {prices: r.prices || {}, manual: r.manual || {}}; }
+    catch(e){ plCost = plCost || {prices: {}, manual: {}}; }
+    finally{ plCostBusy = false; }
+    const open = [...document.querySelectorAll("#pricelistTableHost .detail-row")].filter(x => x.style.display !== "none").map(x => x.id);
+    renderPricelist();
+    open.forEach(id => { const d = document.getElementById(id); if(d){ d.style.display = ""; const t = document.querySelector(`[data-target="${id}"] .expand-arrow`); if(t) t.textContent = "▾"; } });
+  }
+  document.getElementById("pricelistTableHost").addEventListener("click", e => {
+    const b = e.target.closest(".pl-cost-btn"); if(!b || !plCost) return;
+    e.stopPropagation();
+    const wrap = b.parentNode, d = b.dataset;
+    wrap.querySelector(".pl-cost-btn").outerHTML = `<span class="sv-edit"><input type="text" inputmode="decimal" class="sv-inp" value="${esc(d.plprice)}" placeholder="${d.plman ? "пусто — по прайсу" : "цена с НДС"}"><button type="button" class="sv-ok" title="Сохранить">${IC.check}</button><button type="button" class="sv-no" title="Отмена">✕</button></span>`;
+    const inp = wrap.querySelector("input"); inp.focus(); inp.select();
+    const cancel = () => loadPlCost(false).then(() => renderPricelistKeepOpen());
+    const save = async () => {
+      const raw = inp.value.replace(/[\s\u00a0₸]/g, "").replace(",", ".");
+      const price = raw === "" ? 0 : Math.round(Number(raw));
+      if(raw !== "" && !(price > 0)){ inp.classList.add("bad"); inp.focus(); return; }
+      if(!price && !d.plman) return cancel();
+      wrap.querySelectorAll("input,button").forEach(x => x.disabled = true);
+      try{
+        await api("setPurchasePrice", {code: d.plcode, name: d.plname, price});
+        showToast({title: price ? `${d.plcode}: закупка ${fmtNum(price)} ₸ сохранена` : `${d.plcode}: вернул цену из прайса завода`, body: "Вал в «Финансах» и стоимость склада пересчитаются"});
+        if(typeof svLoadedAt !== "undefined") svLoadedAt = 0;
+      }catch(err){ showToast({title: "Не сохранилось", body: err.message, kind: "warn"}); }
+      await loadPlCost(true);
+    };
+    inp.addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); save(); } else if(ev.key === "Escape") cancel(); });
+    inp.addEventListener("click", ev => ev.stopPropagation());
+    wrap.querySelector(".sv-ok").addEventListener("click", ev => { ev.stopPropagation(); save(); });
+    wrap.querySelector(".sv-no").addEventListener("click", ev => { ev.stopPropagation(); cancel(); });
+  }, true);
+  function renderPricelistKeepOpen(){ loadPlCost(true); }
   function renderPricelist(){
+    const costOn = seesAnalytics();
+    if(costOn && !plCost) loadPlCost(false);
     let rows = pricelistRows.slice();
     const term = (document.getElementById("pricelistSearch").value||"").trim().toLowerCase();
     if(term) rows = rows.filter(r => sfold(r.code).includes(sfold(term)) || sfold(r.name).includes(sfold(term)));
@@ -4332,7 +4383,7 @@
       </tr>
       <tr class="detail-row" id="${rid}" style="display:none;">
         <td></td>
-        <td colspan="2"><div class="detail-grid detail-grid-4">${cell("B", r.priceB)}${cell("C", r.priceC)}${cell("D", r.priceD)}${cell("Розница", r.priceRetail)}</div></td>
+        <td colspan="2"><div class="detail-grid ${costOn ? "detail-grid-5" : "detail-grid-4"}">${costOn ? plCostCell(r) : ""}${cell("B", r.priceB)}${cell("C", r.priceC)}${cell("D", r.priceD)}${cell("Розница", r.priceRetail)}</div></td>
       </tr>`;
     });
     html += `</tbody></table>`;
