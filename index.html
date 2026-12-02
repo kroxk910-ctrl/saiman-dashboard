@@ -5925,17 +5925,10 @@
     return c + `<div class="fn-pays"><b>Оплаты из банка</b>${d.pays.map(p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}</span><span class="fn-payhow">${esc(p.how)}</span>
       <span>${p.manual ? `<button type="button" class="fn-plan-edit" data-payunpin="${esc(p.id)}">открепить</button>` : ""}${p.src === "вручную" ? ` <button type="button" class="fn-plan-edit" data-paydel="${esc(p.id)}">удалить</button>` : ""}</span></div>`).join("")}</div>`;
   }
-  const finOldDate = s => { const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(s || ""); return !!m && (Date.now() - new Date(+m[3], m[2] - 1, +m[1])) / 864e5 > 90; };
   const finFullNo = no => /^\d+-\d+$/.test(no) ? no.split("-").map((x, i) => x.padStart(i ? 6 : 4, "0")).join("-") : no;
   function finWaitingHtml(v){
-    const pre = v.c1 ? v.c1.prepaid : [];
-    const old = finOldDate;
-    const preRow = p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.adv)}</span><span class="fn-payw"><b>Заказ ${esc(p.no)}</b> · ${esc(p.client)}</span><span class="fn-payhow">${p.inc ? `отгружено ${finMoney(p.inc)} из ${finMoney(p.dec)}` : "реализации нет"}</span><span></span></div>`;
-    const fresh = pre.filter(p => !old(p.date)), stale = pre.filter(p => old(p.date));
-    const c1 = pre.length ? `<div class="fn-payblock bad"><div class="fn-payblock-h">По 1С: клиент заплатил больше, чем ему отгрузили — предоплата ${finMoney(pre.reduce((a, p) => a + p.adv, 0))}</div>
-      ${fresh.map(preRow).join("")}${stale.length ? `<details class="fn-old"><summary>заказы старше 3 месяцев — ${stale.length} на ${finMoney(stale.reduce((a, p) => a + p.adv, 0))}</summary>${stale.map(preRow).join("")}</details>` : ""}</div>` : "";
-    if(!(v.pay && v.pay.waiting.length)) return c1;
-    return c1 + `<div class="fn-payblock bad"><div class="fn-payblock-h">Банк: оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
+    if(!(v.pay && v.pay.waiting.length)) return "";
+    return `<div class="fn-payblock bad"><div class="fn-payblock-h">Оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
       ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(finFullNo(w.no))}</b> · ${esc(w.payer)}</span><span class="fn-payhow">${w.pays.length > 1 ? w.pays.length + " платежа" : ""}</span><span></span></div>`).join("")}</div>`;
   }
   function finUnallocHtml(v){
@@ -6084,7 +6077,7 @@
     const hasPay = !!(v.pay && v.pay.count) || !!v.c1;
     const chips = [
       {key: "nopay", label: "Реализация есть, не оплачено", n: hasPay ? v.docs.filter(finNoPay).length : 0, tone: "wait"},
-      {key: "waiting", label: "Оплачено, реализации нет", n: (v.pay ? v.pay.waiting.length : 0) + (v.c1 ? v.c1.prepaid.filter(p => !finOldDate(p.date)).length : 0) || (v.c1 ? v.c1.prepaid.length : 0), tone: "bad"},
+      {key: "waiting", label: "Оплачено, реализации нет", n: v.pay ? v.pay.waiting.length : 0, tone: "bad"},
       {key: "not1c", label: "В банке есть, в 1С не проведено", n: v.docs.filter(finNot1c).length, tone: "acc"},
       {key: "unalloc", label: "Неразнесённые оплаты", n: v.pay ? v.pay.unallocated.length : 0, tone: "acc"},
       {key: "low", label: `Наценка ниже ${FIN_LOW_MARKUP}%`, n: v.docs.filter(d => finDocLevel(d)).length, tone: "wait"},
