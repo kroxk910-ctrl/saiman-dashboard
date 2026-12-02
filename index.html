@@ -1708,6 +1708,8 @@
   .fn-ofind{display:none;} @media (pointer: coarse), (hover: none){ .fn-ofind{display:block; width:100%; margin-bottom:6px;} }
   .fn-flow{margin-top:12px; padding-top:10px; border-top:1px solid var(--line-soft); display:grid; gap:6px;}
   .fn-flow > div{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:13.5px; color:var(--ink-soft, var(--ink-faint));}
+  .fn-flow > div.pt{font-size:12.5px; padding-left:12px; margin-top:-3px;} .fn-flow > div.pt b{font-weight:500; color:var(--ink-faint);}
+  .fn-flow small{font-size:11.5px; color:var(--ink-faint);}
   .fn-flow b{font-weight:600; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;} .fn-flow b.in{color:var(--ok);}
   .gsel-empty{padding:12px; color:var(--ink-faint); font-size:13.5px;}
   @keyframes gselIn{from{opacity:0; transform:translateY(-4px) scale(.98);} to{opacity:1; transform:none;}}
@@ -2192,7 +2194,7 @@
   <!-- ============ FINANCE VIEW (админ и руководитель, вход по коду из Telegram) ============ -->
   <section class="view" id="view-finance">
     <div class="fn-head"><h2>Вал по реализациям</h2><select id="finMonthSel" aria-label="Месяц"></select>
-      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payPdfBtn" title="PDF «Выписка по лицевому счету» из Forte Business">Загрузить выписку Forte</button><input type="file" id="payPdfFile" accept="application/pdf,.pdf" hidden><span class="fn-upd" id="finUpd"></span></div>
+      <button type="button" class="adj-btn" id="finReloadBtn">↻ Обновить</button><button type="button" class="adj-btn" id="payPdfBtn" title="PDF-выписка Forte Business или Kaspi Pay («Детальная информация по операциям»)">Загрузить выписку</button><input type="file" id="payPdfFile" accept="application/pdf,.pdf" hidden><span class="fn-upd" id="finUpd"></span></div>
     <div id="finStats"></div>
     <div class="sv-card" id="stockValueCard">
       <div class="sv-head">
@@ -6072,7 +6074,7 @@
     const t = v.total;
     const stats = `<div class="fn-stats">
       <div class="fn-stat"><div class="l">Продано с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций за месяц</div>
-        <div class="fn-flow"><div><span>Поступило на расчётный счёт</span><b class="in">${v.pay ? finMoney(v.pay.monthIn || 0) : "—"}</b></div><div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div></div></div>
+        <div class="fn-flow"><div><span>Поступило на расчётный счёт</span><b class="in">${v.pay ? finMoney(v.pay.monthIn || 0) : "—"}</b></div>${v.pay && v.pay.kaspi && (v.pay.kaspi.count || v.pay.kaspi.back) ? `<div><span>Каспи${v.pay.kaspi.back ? ` <small>за вычетом возвратов ${finMoney(v.pay.kaspi.back)}</small>` : ""}</span><b class="in">${finMoney(v.pay.kaspi.sum)}</b></div>${v.pay.kaspi.points.map(p => `<div class="pt"><span>${esc(p.point)}</span><b>${finMoney(p.sum)}</b></div>`).join("")}` : ""}<div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div></div></div>
       ${finStockStat()}
       ${finPlanStat(v)}
     </div>`;
@@ -6167,7 +6169,43 @@
     });
     return pdfjsReady;
   }
-  async function forteReadPdf(file){
+  // Выписка Kaspi Pay («Детальная информация по операциям», PDF): строка привязана к дате операции,
+  // остальные ячейки (адрес точки и детали покупки в несколько строк) — к ближайшей по высоте дате.
+  function kaspiParse(pages){
+    const col = x => x < 90 ? "addr" : x < 145 ? "date" : x < 195 ? "time" : x < 240 ? "sum" : x < 300 ? "fee" : x < 350 ? "type" : x < 405 ? "method" : x < 460 ? "channel" : x < 510 ? "op" : "details";
+    const head = [], rows = [];
+    let started = false;
+    pages.forEach(items => {
+      items = items.filter(i => i.str.trim());
+      if(!started){
+        const h = items.find(i => /^Адрес торговой/.test(i.str.trim()));
+        if(h){ started = true; items.filter(i => i.y < h.y - 2).forEach(i => head.push(i)); items = items.filter(i => i.y > h.y + 10); }
+        else { items.forEach(i => head.push(i)); return; }
+      }
+      const anchors = items.filter(i => col(i.x) === "date" && /^\d\d\.\d\d\.\d{4}$/.test(i.str.trim())).sort((a, b) => a.y - b.y);
+      const recs = anchors.map(a => ({y: a.y, date: a.str.trim(), addr: [], time: [], sum: [], fee: [], type: [], method: [], channel: [], op: [], details: []}));
+      items.forEach(i => {
+        if(anchors.includes(i) || !recs.length) return;
+        let best = recs[0];
+        recs.forEach(r => { if(Math.abs(r.y - i.y) < Math.abs(best.y - i.y)) best = r; });
+        const c = col(i.x); if(c !== "date") best[c].push({s: i.str.trim(), y: i.y, x: i.x});
+      });
+      recs.forEach(r => {
+        const t = k => r[k].sort((a, b) => a.y - b.y || a.x - b.x).map(o => o.s).join(" ").replace(/\s+/g, " ").trim();
+        rows.push({date: r.date, time: t("time"), addr: t("addr"), amount: +t("sum") || 0, fee: +t("fee") || 0,
+                   type: t("type"), method: t("method"), channel: t("channel"), op: t("op").replace(/\s/g, ""), details: t("details")});
+      });
+    });
+    // шапка: подписи слева, значения правее на той же высоте
+    const val = label => { const l = head.find(i => i.str.trim().startsWith(label)); if(!l) return ""; const v = head.filter(i => i.x > l.x + 60 && Math.abs(i.y - l.y) < 6)[0]; return v ? v.str.trim() : ""; };
+    const per = /(\d{4})-(\d\d)-(\d\d)[^-]*-\s*(\d{4})-(\d\d)-(\d\d)/.exec(val("Период"));
+    const n = s => { const x = parseFloat(String(s).replace(/\s/g, "")); return isNaN(x) ? 0 : x; };
+    return {kind: "kaspi", from: per ? `${per[3]}.${per[2]}.${per[1]}` : "", to: per ? `${per[6]}.${per[5]}.${per[4]}` : "", bin: val("ИИН/БИН"),
+            totals: {sales: n(val("Продажи с Kaspi")), returns: n(val("Возвраты продаж"))}, rows};
+  }
+  // «г. Алматы, пр. Райымбека д. 200/6» → «Алматы, Райымбека 200/6»
+  function kaspiPoint(a){ return String(a || "").replace(/^г\.\s*/, "").replace(/(^|\s)(ул|пр|мкр|просп|пр-т)\.\s*/gi, "$1").replace(/\s*д\.\s*/g, " ").replace(/\s+/g, " ").trim(); }
+  async function readStatementPdf(file){
     const lib = await loadPdfjs();
     const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
     const pages = [];
@@ -6175,7 +6213,24 @@
       const pg = await doc.getPage(n), h = pg.getViewport({scale: 1}).height, tc = await pg.getTextContent();
       pages.push(tc.items.map(i => ({str: i.str, x: i.transform[4], y: h - i.transform[5]})));
     }
-    return forteParse(pages);
+    const first = pages[0] ? pages[0].map(i => i.str).join(" ") : "";
+    if(/Детальная информация по операциям/.test(first)) return kaspiParse(pages);
+    return Object.assign(forteParse(pages), {kind: "forte"});
+  }
+  async function kaspiImport(st, btn){
+    if(!st.rows.length) throw new Error("В выписке Каспи нет операций");
+    const buy = st.rows.filter(r => r.type === "Покупка" && r.amount > 0), back = st.rows.filter(r => r.type === "Возврат");
+    const sb = buy.reduce((a, r) => a + r.amount, 0), rb = back.reduce((a, r) => a + Math.abs(r.amount), 0);
+    if(st.totals.sales && Math.abs(sb - st.totals.sales) > 0.01 || st.totals.returns && Math.abs(rb - Math.abs(st.totals.returns)) > 0.01)
+      throw new Error(`Выписка прочиталась не полностью: продажи ${fmtNum(Math.round(sb))} ₸ вместо ${fmtNum(Math.round(st.totals.sales))} ₸. Ничего не загружено, сообщите администратору.`);
+    const row = (r, dir) => ({dir, date: r.date, doc: r.op, payer: kaspiPoint(r.addr) || "Каспи", bin: "", amount: Math.abs(r.amount),
+      purpose: [r.time, r.channel, r.method, r.details].filter(Boolean).join(" · ")});
+    btn.textContent = "Загружаю…";
+    const res = await api("payImport", {bank: "Kaspi", period: st.from + " - " + st.to, rows: buy.map(r => row(r, "in")).concat(back.map(r => row(r, "back")))});
+    const per = st.from === st.to ? "за " + st.from : st.from + "–" + st.to;
+    showToast({title: res.added || res.addedBack ? `Каспи ${per}: загружено оплат — ${res.added}, на ${fmtNum(res.sum)} ₸` : "Новых операций нет — эта выписка уже загружена",
+      body: [res.addedBack ? `возвраты: ${res.addedBack} на ${fmtNum(res.sumBack)} ₸` : "", res.skipped ? `уже были загружены: ${res.skipped}` : ""].filter(Boolean).join(" · ")});
+    await finLoad();
   }
   document.getElementById("payPdfBtn").addEventListener("click", () => document.getElementById("payPdfFile").click());
   document.getElementById("payPdfFile").addEventListener("change", async e => {
@@ -6183,7 +6238,8 @@
     if(!file) return;
     const btn = document.getElementById("payPdfBtn"); btn.disabled = true; btn.textContent = "Читаю выписку…";
     try{
-      const st = await forteReadPdf(file);
+      const st = await readStatementPdf(file);
+      if(st.kind === "kaspi"){ await kaspiImport(st, btn); return; }
       if(!st.rows.length || !st.own) throw new Error("Это не похоже на выписку Forte по лицевому счёту");
       if(st.totals){
         const d = st.rows.reduce((a, r) => a + r.debit, 0), c = st.rows.reduce((a, r) => a + r.credit, 0);
@@ -6205,7 +6261,7 @@
       showToast({title: res.added ? `Выписка ${per}: добавлено ${res.added} поступлений на ${fmtNum(res.sum)} ₸` : res.addedOut ? `Выписка ${per}: добавлен перевод заводу` : "Новых платежей нет — эта выписка уже загружена", body: parts});
       await finLoad();
     }catch(err){ showToast({title: "Выписка не загрузилась", body: err.message, kind: "warn"}); }
-    finally{ btn.disabled = false; btn.textContent = "Загрузить выписку Forte"; }
+    finally{ btn.disabled = false; btn.textContent = "Загрузить выписку"; }
   });
 
   document.getElementById("finSortSel").addEventListener("change", e => { const [k, d] = e.target.value.split(":"); finSort = {key: k, dir: Number(d)}; if(finView) finRender(); });
