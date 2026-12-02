@@ -1865,6 +1865,9 @@
     html:not(.app) .filters{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
     html:not(.app) .filters::-webkit-scrollbar{display:none;}
   }
+  :root.theme-dark .gz-total{padding:0 !important;}
+  :root.theme-dark .gz-total > div{padding:18px 22px;}
+  @media (max-width:760px){ #gasUpd{flex:1 1 100%; text-align:left !important; margin:0;} }
   /* движение: один въезд карточек при открытии раздела, раскрытие строки, заполнение плана */
   @keyframes fnRise{from{opacity:0; transform:translateY(14px) scale(.97); filter:blur(6px);} to{opacity:1; transform:none; filter:none;}}
   @keyframes fnOpen{from{opacity:0; transform:translateY(-8px) scale(.99);} to{opacity:1; transform:none;}}
