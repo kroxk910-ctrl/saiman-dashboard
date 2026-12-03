@@ -3971,9 +3971,9 @@
         : delta(g.parts[0]);
       const names = g.parts.map(p => nm(p.code)).filter(Boolean).join(" → ");
       const st = g.status === "Действует" ? `<span class="badge new">действует</span>`
-        : `<span class="adj-status">${esc(g.status)}${g.resolvedAt ? " " + esc(g.resolvedAt) : ""}${g.resolvedBy ? " · " + esc(g.resolvedBy) : ""}</span>`;
+        : `<span class="adj-status">${esc(g.status === "Отменена" ? "Убрана" : g.status)}${g.resolvedAt ? " " + esc(g.resolvedAt) : ""}${g.resolvedBy ? " · " + esc(g.resolvedBy) : ""}</span>`;
       const acts = g.status === "Действует" && isWarehouse()
-        ? `<div class="adj-actions"><button class="adj-btn" data-adjdone="${g.id}">Проведена в 1С</button><button class="adj-btn" data-adjcancel="${g.id}" title="Внесли по ошибке">×</button></div>` : "";
+        ? `<div class="adj-actions"><button class="adj-btn" data-adjcancel="${g.id}" title="Убрать корректировку: остаток снова будет как в 1С">Убрать</button></div>` : "";
       html += `<tr class="${g.status === "Отменена" ? "old-row" : ""}"><td class="code">№${g.id}</td><td>${esc(g.date)}</td><td>${esc(g.type)}</td>
         <td>${what}${names ? `<div class="req-meta">${esc(names)}</div>` : ""}</td><td>${esc(g.comment) || `<span class="dash">—</span>`}</td>
         <td>${esc(g.by)}</td><td>${st}</td><td>${acts}</td></tr>`;
@@ -3981,10 +3981,10 @@
     host.innerHTML = html + `</tbody></table>`;
     const act = async (btn, how) => {
       const id = Number(btn.dataset.adjdone || btn.dataset.adjcancel);
-      if(how === "cancel" && !confirm(`Отменить корректировку №${id}? Остаток вернётся как в 1С.`)) return;
+      if(how === "cancel" && btn.dataset.sure !== "1"){ btn.dataset.sure = "1"; btn.textContent = "Точно убрать?"; return; }
       btn.disabled = true; btn.textContent = "…";
       try{ await api("resolveAdjustment", {id, how}); await syncAll(true); }
-      catch(err){ alert("Не получилось: " + err.message); btn.disabled = false; }
+      catch(err){ showToast({title: "Не получилось убрать", body: err.message, kind: "warn"}); btn.disabled = false; btn.dataset.sure = ""; btn.textContent = "Убрать"; }
     };
     host.querySelectorAll("[data-adjdone]").forEach(b => b.addEventListener("click", () => act(b, "done")));
     host.querySelectorAll("[data-adjcancel]").forEach(b => b.addEventListener("click", () => act(b, "cancel")));
