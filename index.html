@@ -1347,7 +1347,8 @@
   .fn-ship{font-size:12px; font-weight:600;} .fn-ship small{display:block; font-weight:400; color:var(--ink-faint); font-size:11px;}
   .fin-ro #payPdfBtn, .fin-ro #view-finance .fn-setp, .fin-ro #view-finance .fn-edit, .fin-ro #view-finance .fn-plan-edit, .fin-ro #stockValueCard .sv-hide{display:none !important;}
   .fin-ro #stockValueCard .sv-price{pointer-events:none;} .fin-ro #stockValueCard .sv-price.empty{visibility:hidden;}
-  .fn-ship.acc{color:var(--accent);} #view-finance .fn-kiterr b, #view-finance .fn-kiterr div{color:var(--danger);} #view-finance .fn-kiterr div{font-size:13px; padding:4px 0;} :root:root #view-finance .fn-doc .doc small.kitwarn{color:var(--danger); font-weight:600; font-size:11.5px;} .fn-ship small.warn{color:var(--danger); font-weight:600;}
+  .fn-ship.acc{color:var(--accent);}
+  #view-finance .fn-tot.fn-ret{font-weight:500; color:var(--muted); border-top:0; padding-top:4px;} #view-finance .fn-tot.fn-ret .n{color:var(--muted);} #view-finance .fn-kiterr b, #view-finance .fn-kiterr div{color:var(--danger);} #view-finance .fn-kiterr div{font-size:13px; padding:4px 0;} :root:root #view-finance .fn-doc .doc small.kitwarn{color:var(--danger); font-weight:600; font-size:11.5px;} .fn-ship small.warn{color:var(--danger); font-weight:600;}
   .fn-old{margin-top:4px;} .fn-old > summary{cursor:pointer; padding:8px 0; font-size:13px; color:var(--ink-faint); border-top:1px solid var(--line-soft);}
   .fn-ship.ok{color:var(--ok);} .fn-ship.wait{color:var(--wait);} .fn-ship.bad{color:var(--danger);} .fn-ship.none{color:var(--ink-faint); font-weight:400;}
   .n{text-align:right; white-space:nowrap;} .mg{font-weight:600; color:var(--ok);} .neg{color:var(--danger) !important;}
@@ -6195,10 +6196,15 @@
     const months = v.months.includes(v.month) ? v.months : [v.month].concat(v.months);
     sel.innerHTML = months.map(m => `<option value="${m}"${m === v.month ? " selected" : ""}>${esc(finMonthTitle(m))}</option>`).join("");
     document.getElementById("finUpd").textContent = [v.loadedAt ? "продажи из 1С на " + v.loadedAt : "", v.c1 && v.c1.loadedAt ? "расчёты на " + v.c1.loadedAt : ""].filter(Boolean).join(" · ");
+    // возвраты по прошлым месяцам не уменьшают продажи и вал месяца — показываем их отдельно
+    const rets = v.docs.filter(finIsReturn);
+    const rt = rets.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; return a; }, {sale: 0, cost: 0, margin: 0});
+    if(!v.totalAll) v.totalAll = v.total;
+    v.total = Object.assign({}, v.totalAll, {sale: v.totalAll.sale - rt.sale, cost: v.totalAll.cost - rt.cost, margin: v.totalAll.margin - rt.margin, docs: Math.max(0, (v.totalAll.docs || 0) - rets.length)});
     const t = v.total;
     const stats = `<div class="fn-stats">
       <div class="fn-stat"><div class="l">Продано с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций за месяц</div>
-        <div class="fn-flow"><div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div></div></div>
+        <div class="fn-flow"><div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div>${rets.length ? `<div title="Возвраты по продажам прошлых месяцев — в продажи и вал этого месяца не входят"><span>Возвраты прошлых месяцев</span><b>${finMoney(rt.sale)}</b></div>` : ""}</div></div>
       ${finStockStat()}
       ${finPlanStat(v)}
     </div>`;
@@ -6215,7 +6221,7 @@
     ].filter(c => c.n);
     if(finChip && !chips.some(c => c.key === finChip)) finChip = "";
     const shown = finVisibleDocs(v), filtered = shown.length !== v.docs.length;
-    const st = shown.reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; a.paid += finPaidAmt(d); return a; }, {sale: 0, cost: 0, margin: 0, paid: 0});
+    const st = shown.filter(d => !finIsReturn(d)).reduce((a, d) => { a.sale += d.sale; a.cost += d.cost; a.margin += d.margin; a.paid += finPaidAmt(d); return a; }, {sale: 0, cost: 0, margin: 0, paid: 0});
     document.getElementById("finTools").hidden = !v.docs.length;
     document.getElementById("finCount").textContent = filtered ? `${shown.length} из ${v.docs.length}` : "";
     { const sel = document.getElementById("finSortSel"), val = finSort.key + ":" + finSort.dir; if([...sel.options].some(o => o.value === val)) sel.value = val; }
@@ -6236,6 +6242,8 @@
       <div class="fn-hdr">${hd("date", "Дата")}${hd("doc", "Документ")}${hd("client", "Покупатель")}${hd("ship", "Склад")}${hd("pay", "Оплата")}${hd("sale", "Продажа с НДС", "n")}${hd("cost", "Закупка", "n")}${hd("margin", "Вал", "n")}</div>
       ${rows || `<div class="fn-empty">Ничего не нашлось — измените поиск или фильтр</div>`}
       <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span>${hasPay ? `<small class="fn-totpaid">оплачено ${finMoney(st.paid)}</small>` : ""}</span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
+      ${(() => { const sr = shown.filter(finIsReturn); if(!sr.length) return ""; const a = sr.reduce((x, d) => { x.sale += d.sale; x.cost += d.cost; x.margin += d.margin; return x; }, {sale: 0, cost: 0, margin: 0});
+        return `<div class="fn-tot fn-ret" title="Возвраты по продажам прошлых месяцев — в итог месяца не входят"><span></span><span>Возвраты прошлых месяцев (${sr.length})</span><span></span><span></span><span></span><span class="n">${finMoney(a.sale)}</span><span class="n">${finMoney(a.cost)}</span><span class="n">${finMoney(a.margin)}</span></div>`; })()}
     </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
