@@ -1348,6 +1348,11 @@
   .fin-ro #payPdfBtn, .fin-ro #view-finance .fn-setp, .fin-ro #view-finance .fn-edit, .fin-ro #view-finance .fn-plan-edit, .fin-ro #stockValueCard .sv-hide{display:none !important;}
   .fin-ro #stockValueCard .sv-price{pointer-events:none;} .fin-ro #stockValueCard .sv-price.empty{visibility:hidden;}
   .fn-ship.acc{color:var(--accent);}
+  #view-finance .fn-old{margin-top:14px; border:1px solid var(--line); border-radius:16px; padding:4px 14px; background:var(--panel);}
+  #view-finance .fn-old > summary{display:flex; justify-content:space-between; align-items:center; padding:12px 4px; cursor:pointer; font-weight:600; font-size:15px; color:var(--ink); list-style:none;}
+  #view-finance .fn-old[open] > summary{border-bottom:1px solid var(--line); margin-bottom:6px;}
+  #view-finance .fn-old > summary::-webkit-details-marker{display:none;}
+  #view-finance .fn-old > summary b{color:var(--muted); font-weight:600; margin-left:6px;}
   .form-field .check-line{display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:14px; font-weight:400; color:var(--muted); cursor:pointer;}
   .form-field .check-line input[type=checkbox]{all:revert; width:18px; height:18px; margin:0; flex:none; accent-color:var(--accent); cursor:pointer;}
   .field-hint{font-size:12.5px; color:var(--muted); margin-top:4px;}
@@ -6071,6 +6076,14 @@
     return kh + `<div class="fn-payblock bad"><div class="fn-payblock-h">Оплата пришла, а реализации в 1С по этим заказам ещё нет</div>
       ${v.pay.waiting.map(w => `<div class="fn-payrow"><span>${esc(w.pays[0] ? w.pays[0].date : "")}</span><span class="n">${finMoney(w.amount)}</span><span class="fn-payw"><b>Заказ ${esc(finFullNo(w.no))}</b> · ${esc(w.payer)}</span><span class="fn-payhow">${w.pays.length > 1 ? w.pays.length + " платежа" : ""}</span><span></span></div>`).join("")}</div>`;
   }
+  // оплаты этого месяца по заказам прошлых месяцев: в продажи и вал месяца не входят, видно, сколько собрали старых долгов
+  function finOldPaysHtml(v){
+    const op = (v.pay && v.pay.oldPays) || [];
+    if(!op.length) return "";
+    const sum = op.reduce((a, p) => a + p.amount, 0);
+    return `<details class="fn-old"><summary><span>Оплаты по заказам прошлых месяцев <b>${op.length}</b></span><span class="n">${finMoney(sum)}</span></summary>
+      ${op.map(p => `<div class="fn-payrow"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw"><b>Заказ ${esc(finFullNo(p.no))}</b> · ${esc(p.client)} · продажа ${esc(finMonthName(p.month))}</span><span class="fn-payhow">${p.left > 0 ? `осталось ${finMoney(p.left)}` : "оплачен полностью"}</span><span></span></div>`).join("")}</details>`;
+  }
   function finUnallocHtml(v){
     return `<div class="fn-payblock"><div class="fn-payblock-h">${seesAnalytics() ? "В назначении нет номера заказа — выберите заказ и закрепите" : "В назначении нет номера заказа — оплата пока ни к какому заказу не закреплена"}</div>
       ${v.pay.unallocated.map(p => `<div class="fn-payrow un"><span>${esc(p.date)}</span><span class="n">${finMoney(p.amount)}</span><span class="fn-payw">${esc(p.payer)}${p.purpose ? ` · ${esc(p.purpose)}` : ""}<small>${esc(p.why)}</small></span>
@@ -6231,7 +6244,7 @@
     const t = v.total;
     const stats = `<div class="fn-stats">
       <div class="fn-stat"><div class="l">Продано с НДС</div><div class="v">${finMoney(t.sale)}</div><div class="s">${fmtNum(t.docs)} реализаций за месяц</div>
-        <div class="fn-flow"><div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div>${rets.length ? `<div title="Возвраты по продажам прошлых месяцев — в продажи и вал этого месяца не входят"><span>Возвраты прошлых месяцев</span><b>${finMoney(rt.sale)}</b></div>` : ""}</div></div>
+        <div class="fn-flow"><div><span>Перевели заводу</span><b>${v.pay ? finMoney(v.pay.monthOut || 0) : "—"}</b></div>${v.pay && (v.pay.oldPays || []).length ? `<div title="Деньги, пришедшие в этом месяце по заказам прошлых месяцев — в продажи месяца не входят"><span>Оплаты по прошлым месяцам</span><b>${finMoney(v.pay.oldPays.reduce((a, p) => a + p.amount, 0))}</b></div>` : ""}${rets.length ? `<div title="Возвраты по продажам прошлых месяцев — в продажи и вал этого месяца не входят"><span>Возвраты прошлых месяцев</span><b>${finMoney(rt.sale)}</b></div>` : ""}</div></div>
       ${finStockStat()}
       ${finPlanStat(v)}
     </div>`;
@@ -6271,7 +6284,7 @@
       <div class="fn-tot"><span></span><span>${filtered ? `Итого по отобранным (${shown.length})` : "Итого за " + esc(finMonthName(v.month))}</span><span></span><span></span><span>${hasPay ? `<small class="fn-totpaid">оплачено ${finMoney(st.paid)}</small>` : ""}</span><span class="n">${finMoney(st.sale)}</span><span class="n">${finMoney(st.cost)}</span><span class="n">${finMoney(st.margin)}${(() => { const m = finMarkup(st.margin, st.cost); return m == null ? "" : `<small class="mk">${finPct(m)}</small>`; })()}</span></div>
       ${(() => { const sr = shown.filter(finIsReturn); if(!sr.length) return ""; const a = sr.reduce((x, d) => { x.sale += d.sale; x.cost += d.cost; x.margin += d.margin; return x; }, {sale: 0, cost: 0, margin: 0});
         return `<div class="fn-tot fn-ret" title="Возвраты по продажам прошлых месяцев — в итог месяца не входят"><span></span><span>Возвраты прошлых месяцев (${sr.length})</span><span></span><span></span><span></span><span class="n">${finMoney(a.sale)}</span><span class="n">${finMoney(a.cost)}</span><span class="n">${finMoney(a.margin)}</span></div>`; })()}
-    </div>` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
+    </div>${filtered ? "" : finOldPaysHtml(v)}` : `<div class="state-box"><div class="big">Реализаций за ${esc(finMonthName(v.month))} пока нет</div><div class="small">Они приходят из 1С письмом «QMT продажи».</div></div>`);
   }
   document.querySelector('.tab-btn[data-view="finance"]').addEventListener("click", finOpen);
   document.getElementById("finReloadBtn").addEventListener("click", () => finLoad());
