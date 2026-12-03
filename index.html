@@ -943,6 +943,8 @@
     /* везде одинаково: 1-я строка — поиск … сводка и главная кнопка раздела, 2-я — фильтры */
     .toolbar .filter-chip{order:5;}
     .toolbar:has(.filter-chip)::after{content:""; order:4; flex-basis:100%; height:0;}
+    .toolbar .tool-chip{order:6;}   /* корректировки и ревизия — у правого края строки фильтров */
+    .toolbar .tool-chip:not(.tool-chip + .tool-chip){margin-left:auto;}
   }
   .app-title{display:none;}
 
@@ -1736,7 +1738,6 @@
   .fn-flow b{font-weight:600; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;} .fn-flow b.in{color:var(--ok);}
   .adj-off{display:none !important;}
   /* корректировки и ревизия — отдельная группа слева, в цвет акцента */
-  .tool-chip[data-stockfilter="rev"]{margin-right:18px;}
   .tool-chip{display:inline-flex; align-items:center; gap:6px;} .tool-chip .ic{width:15px; height:15px;}
   :root .tool-chip{border-color:color-mix(in srgb, var(--accent) 45%, transparent) !important; color:color-mix(in srgb, var(--accent) 70%, var(--ink)) !important;
     background:color-mix(in srgb, var(--accent) 12%, transparent) !important;}
@@ -2042,13 +2043,13 @@
 
     <div class="toolbar">
       <div class="search-box"><input type="text" id="stockSearch" placeholder="Поиск по коду или наименованию…"></div>
-      <button class="filter-chip tool-chip" data-stockfilter="adj" data-warehouse-only hidden title="Недостачи, излишки и пересорт, которых ещё нет в 1С"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>Корректировки</button>
-      <button class="filter-chip tool-chip" data-stockfilter="rev" data-warehouse-only hidden title="Еженедельная ревизия склада"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2"/><path d="M9 13l2 2l4-4"/></svg>Ревизия</button>
       <button class="filter-chip active" data-stockfilter="all" title="Всё, что есть на складе. Поиск ищет и среди нулевых">В наличии</button>
       <button class="filter-chip" data-stockfilter="zero">Нет в наличии</button>
       <button class="filter-chip" data-stockfilter="low" title="Доступно меньше 10 шт">Мало</button>
       <button class="filter-chip" data-stockfilter="hidden" id="stockHiddenChip" hidden title="Позиции не на продажу — менеджеры и бот их не видят"><span class="ic-wrap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A9.6 9.6 0 0 1 12 5c4 0 7.3 2.3 10 7c-.8 1.4-1.6 2.5-2.6 3.4M17.4 17.4C15.8 18.5 14 19 12 19c-4 0-7.3-2.3-10-7c1.2-2.1 2.6-3.7 4.1-4.9"/><path d="M3 3l18 18"/></svg></span>Скрытые <span id="stockHiddenCount">0</span></button>
       <div class="toolbar-spacer"></div>
+      <button class="filter-chip tool-chip" data-stockfilter="adj" data-warehouse-only hidden title="Недостачи, излишки и пересорт, которых ещё нет в 1С"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>Корректировки</button>
+      <button class="filter-chip tool-chip" data-stockfilter="rev" data-warehouse-only hidden title="Еженедельная ревизия склада"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2"/><path d="M9 13l2 2l4-4"/></svg>Ревизия</button>
       <span class="row-count" id="stockRowCount"></span>
       <button class="new-order-btn" id="uploadStockBtn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M7 9l5-5l5 5"/><path d="M12 4v12"/></svg> Загрузить из 1С</button>
     </div>
