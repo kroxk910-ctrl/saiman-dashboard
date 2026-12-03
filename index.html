@@ -6136,7 +6136,12 @@
       if((d.pays && d.pays.length) || !/физическ/i.test(String(d.client || ""))) return `<span class="fn-ship" title="В 1С ещё нет реализации; заказ юрлица / оплата на расчётный счёт — отгрузка с основного склада">Основной склад<small>ждём документ 1С</small></span>`;
       return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации">—</span>`;
     }
-    if(!sh && d.real.exact) return `<span class="fn-ship none" title="Реализация уже есть в отчёте продаж, а письмо с документами 1С ещё не пришло — заявка на склад создастся с ним">ждём документ 1С</span>`;
+    if(!sh && d.real.exact){
+      // номер реализации из отчёта продаж, а документа в выгрузке склада нет: свежий — ещё придёт, старый — склад тогда не отслеживался
+      const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(String(d.date || "")), age = m ? (Date.now() - new Date(+m[3], +m[2] - 1, +m[1]).getTime()) / 864e5 : 99;
+      return age <= 5 ? `<span class="fn-ship none" title="Реализация уже есть в отчёте продаж, а письмо с документами 1С ещё не пришло — заявка на склад создастся с ним">ждём документ 1С</span>`
+        : `<span class="fn-ship none" title="Отгрузка по этой реализации в дашборде не отслеживалась (до автозаявок или с газовой точки)">—</span>`;
+    }
     if(!sh || sh.noReq) return `<span class="fn-ship none" title="Реализация была до автозаявок — склад её не отмечал">заявки нет</span>`;
     if(sh.point) return `<span class="fn-ship ok" title="Газ: закреплено за точкой — отгружено с неё">Отгружена<small>${esc(sh.point)}</small></span>`;
     const cls = sh.shipped ? "ok" : sh.status === "Отменена" ? "bad" : "wait";
