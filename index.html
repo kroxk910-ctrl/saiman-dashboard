@@ -1348,6 +1348,9 @@
   .fin-ro #payPdfBtn, .fin-ro #view-finance .fn-setp, .fin-ro #view-finance .fn-edit, .fin-ro #view-finance .fn-plan-edit, .fin-ro #stockValueCard .sv-hide{display:none !important;}
   .fin-ro #stockValueCard .sv-price{pointer-events:none;} .fin-ro #stockValueCard .sv-price.empty{visibility:hidden;}
   .fn-ship.acc{color:var(--accent);}
+  .form-field .check-line{display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:14px; font-weight:400; color:var(--muted); cursor:pointer;}
+  .form-field .check-line input[type=checkbox]{all:revert; width:18px; height:18px; margin:0; flex:none; accent-color:var(--accent); cursor:pointer;}
+  .field-hint{font-size:12.5px; color:var(--muted); margin-top:4px;}
   #view-finance .fn-tot.fn-ret{font-weight:500; color:var(--muted); border-top:0; padding-top:4px;} #view-finance .fn-tot.fn-ret .n{color:var(--muted);} #view-finance .fn-kiterr b, #view-finance .fn-kiterr div{color:var(--danger);} #view-finance .fn-kiterr div{font-size:13px; padding:4px 0;} :root:root #view-finance .fn-doc .doc small.kitwarn{color:var(--danger); font-weight:600; font-size:11.5px;} .fn-ship small.warn{color:var(--danger); font-weight:600;}
   .fn-old{margin-top:4px;} .fn-old > summary{cursor:pointer; padding:8px 0; font-size:13px; color:var(--ink-faint); border-top:1px solid var(--line-soft);}
   .fn-ship.ok{color:var(--ok);} .fn-ship.wait{color:var(--wait);} .fn-ship.bad{color:var(--danger);} .fn-ship.none{color:var(--ink-faint); font-weight:400;}
@@ -2332,6 +2335,14 @@
       <label id="fldManagerLabel">Менеджер</label>
       <input type="text" id="fldManager" readonly>
       <select id="fldManagerSel" hidden></select>
+    </div>
+
+    <div class="form-field" id="order1cField">
+      <label for="fldOrder1c">Заказ в 1С <span class="required">*</span></label>
+      <input type="search" id="fldOrder1c" list="order1cList" autocomplete="off" placeholder="Номер или клиент — например 1447 или Kazprojektgaz">
+      <datalist id="order1cList"></datalist>
+      <label class="check-line"><input type="checkbox" id="fldNoOrder"> <span>Без заказа — не продажа клиенту</span></label>
+      <div class="field-hint">По номеру заказа реализация из 1С сама закроет заявку — без угадывания.</div>
     </div>
 
     <div class="form-field">
@@ -3534,7 +3545,7 @@
         return `<div class="doc1c"><div class="doc1c-main">
             <div class="doc1c-title">Реализация №${esc(d.short)} от ${esc(d.date)}</div>
             <div class="doc1c-items">${items}</div>
-            ${cand.length ? `<div class="doc1c-cand">Похоже на заявку: ${cand.map(id => `<button type="button" class="adj-btn" data-doclink="${i}" data-id="${esc(id)}">это №${esc(id)}</button>`).join(" ")}</div>` : ""}
+            ${cand.length ? `<div class="doc1c-cand">Заявка по этому заказу 1С: ${cand.map(id => `<button type="button" class="adj-btn" data-doclink="${i}" data-id="${esc(id)}">это №${esc(id)}</button>`).join(" ")}</div>` : ""}
           </div><div class="doc1c-acts">
             <button type="button" class="ok-btn" data-docship="${i}">Записать отгрузку</button>
             <button type="button" class="adj-btn" data-docskip="${i}" title="Не отгрузка со склада (например, служебная) — убрать из списка">Пропустить</button>
@@ -5748,8 +5759,23 @@
     document.getElementById("fldManagerSel").hidden = !issued;
     document.getElementById("fldManagerLabel").textContent = issued ? "Кому выдали" : "Менеджер";
     document.getElementById("realizedField").hidden = issued;
+    document.getElementById("order1cField").hidden = issued;
     requestEditor.refresh();
   }
+  // заказы 1С для заявки: номер из списка «QMT заказы» или введённый вручную «1447» / «10-1447» / «0010-001447»
+  let orders1c = [];
+  async function loadOrders1c(){
+    try{
+      const r = await api("orders1cOpen", {});
+      orders1c = r.orders || [];
+      document.getElementById("order1cList").innerHTML = orders1c.map(o => `<option value="${esc(o.no)} · ${esc(o.client)}">${esc(o.date)}${o.sum ? " · " + fmtNum(o.sum) + " ₸" : ""}</option>`).join("");
+    }catch(e){ /* список не обязателен — номер можно ввести руками */ }
+  }
+  function order1cOf(v){
+    const m = /^\s*(?:№\s*)?(?:0*(\d{1,4})\s*-\s*)?0*(\d{2,7})\b/.exec(String(v || ""));
+    return m ? (m[1] || "10") + "-" + m[2] : "";
+  }
+  document.getElementById("fldNoOrder").addEventListener("change", e => { const f = document.getElementById("fldOrder1c"); f.disabled = e.target.checked; if(e.target.checked) f.value = ""; });
   const submitLabelOf = () => isDirectRequest() ? "Зафиксировать" : isIssued() ? "Записать выдачу" : "Отправить на склад";
   document.querySelectorAll('input[name="source"]').forEach(i => i.addEventListener("change", ()=>{
     hideMsg(document.getElementById("requestFormError")); applyRequestSource();
@@ -5764,6 +5790,9 @@
       document.getElementById("fldManagerSel").innerHTML = `<option value="">— выберите —</option>` +
         others.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
       document.getElementById("fldRequestComment").value = "";
+      document.getElementById("fldOrder1c").value = ""; document.getElementById("fldOrder1c").disabled = false;
+      document.getElementById("fldNoOrder").checked = false;
+      loadOrders1c();
       document.querySelectorAll('input[name="realized"]').forEach(i => { i.checked = false; });
       document.querySelector('input[name="source"][value="stock"]').checked = true;
       requestEditor.reset();
@@ -5774,6 +5803,7 @@
       const problem = requestEditor.validate();
       if(problem) return problem;
       if(isIssued()){ return document.getElementById("fldManagerSel").value ? null : "Выберите, кому выдали товар"; }
+      if(!document.getElementById("fldNoOrder").checked && !order1cOf(document.getElementById("fldOrder1c").value)) return "Выберите заказ 1С из списка (или отметьте «Без заказа»)";
       if(!document.querySelector('input[name="realized"]:checked')) return "Укажите, проведена ли реализация в 1С";
       return null;
     },
@@ -5782,7 +5812,8 @@
         items: requestEditor.collect(),
         comment: document.getElementById("fldRequestComment").value.trim(),
         realized: isIssued() ? false : document.querySelector('input[name="realized"]:checked').value === "yes",
-        direct: isDirectRequest()
+        direct: isDirectRequest(),
+        order1c: isIssued() || document.getElementById("fldNoOrder").checked ? "" : order1cOf(document.getElementById("fldOrder1c").value)
       };
       if(isIssued()){ body.issued = true; body.forManager = document.getElementById("fldManagerSel").value; }
       return body;
@@ -6132,11 +6163,7 @@
   function finShipCell(d){
     const sh = d.ship;
     if(finIsReturn(d)) return `<span class="fn-ship none" title="Возврат товара по заказу прошлого месяца">возврат</span>`;
-    if(!d.real){
-      // реализации ещё нет: юрлицо или оплата на расчётный счёт — отгрузка всегда с основного склада
-      if((d.pays && d.pays.length) || !/физическ/i.test(String(d.client || ""))) return `<span class="fn-ship" title="В 1С ещё нет реализации; заказ юрлица / оплата на расчётный счёт — отгрузка с основного склада">Основной склад<small>ждём документ 1С</small></span>`;
-      return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации">—</span>`;
-    }
+    if(!d.real) return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации — склад неизвестен">—</span>`;
     if(!sh && d.real.exact){
       // номер реализации из отчёта продаж, а документа в выгрузке склада нет: свежий — ещё придёт, старый — склад тогда не отслеживался
       const m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(String(d.date || "")), age = m ? (Date.now() - new Date(+m[3], +m[2] - 1, +m[1]).getTime()) / 864e5 : 99;
