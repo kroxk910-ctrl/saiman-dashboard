@@ -6136,6 +6136,7 @@
       if((d.pays && d.pays.length) || !/физическ/i.test(String(d.client || ""))) return `<span class="fn-ship" title="В 1С ещё нет реализации; заказ юрлица / оплата на расчётный счёт — отгрузка с основного склада">Основной склад<small>ждём документ 1С</small></span>`;
       return `<span class="fn-ship none" title="В 1С по этому заказу ещё нет реализации">—</span>`;
     }
+    if(!sh && d.real.exact) return `<span class="fn-ship none" title="Реализация уже есть в отчёте продаж, а письмо с документами 1С ещё не пришло — заявка на склад создастся с ним">ждём документ 1С</span>`;
     if(!sh || sh.noReq) return `<span class="fn-ship none" title="Реализация была до автозаявок — склад её не отмечал">заявки нет</span>`;
     if(sh.point) return `<span class="fn-ship ok" title="Газ: закреплено за точкой — отгружено с неё">Отгружена<small>${esc(sh.point)}</small></span>`;
     const cls = sh.shipped ? "ok" : sh.status === "Отменена" ? "bad" : "wait";
