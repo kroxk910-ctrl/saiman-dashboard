@@ -892,6 +892,10 @@
   .rev-actions{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
   .item-modem{font-size:14px; color:var(--ink-dim); margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
   .item-modem b{font-family:var(--mono); color:var(--ink);}
+  .item-ord{font-size:13px; color:var(--ink-dim); margin-top:4px; padding-left:2px;}
+  .item-ord .bad{color:var(--danger);}
+  .order1c-note{font-size:13px; color:var(--ink-dim); margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+  .order1c-note.bad{color:var(--danger);}
   .item-sup{font-size:14px; color:var(--ink-dim); margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
   .item-sup .sup-name{color:var(--ink-faint);}
   .item-sup .bad{color:var(--danger);}
@@ -2348,6 +2352,7 @@
       <datalist id="order1cList"></datalist>
       <label class="check-line"><input type="checkbox" id="fldNoOrder"> <span>Без заказа — не продажа клиенту</span></label>
       <div class="field-hint">По номеру заказа реализация из 1С сама закроет заявку — без угадывания.</div>
+      <div class="order1c-note" id="order1cNote" hidden></div>
     </div>
 
     <div class="form-field">
@@ -3392,7 +3397,7 @@
   // ---------- Server calls ----------
   // Свежие данные, пришедшие вместе с ответом (вход, любое действие) — следующему syncAll не нужен отдельный запрос
   let freshPayload = null;
-  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData", "gasData", "finMargin", "purchasePrices"];
+  const READ_ACTIONS = ["login", "data", "telegramStatus", "parseSupplierInvoice", "stockValue", "finData", "gasData", "finMargin", "purchasePrices", "orders1cOpen", "orderComp"];
   // Google иногда сбоит: отдаёт свою HTML-страницу ошибки или теряет тело запроса (тогда отвечает как на простое
   // открытие ссылки — «Сервис работает»). Чтение в таких случаях тихо повторяем; запись — только если запрос
   // точно не дошёл до скрипта (второй случай), иначе сообщаем, чтобы не задвоить.
@@ -5516,9 +5521,23 @@
         block.querySelector(".item-code").value = b.dataset.code; refresh();
       }));
     }
+    // строка из заказа 1С: сколько по заказу осталось, сколько уже в заявках, сколько можно сюда; расхождения — красным, ничего не меняем
+    function ordHint(block, code){
+      const box = block.querySelector(".item-ord");
+      if(!box) return;
+      const o = block._ord;
+      if(!o){ box.hidden = true; box.innerHTML = ""; return; }
+      box.hidden = false;
+      const qty = parseNum(block.querySelector(".item-qty").value.replace(/\s/g, "")) || 0;
+      let html = `Заказ №${esc(o.order)}: осталось отгрузить ${fmtNum(o.left)}` + (o.inReq ? ` · уже в заявках ${fmtNum(o.inReq)}` : "") + ` · в эту заявку можно ${fmtNum(o.free)}`;
+      if(code !== o.key) html += ` <span class="bad">— код изменён: в заказе «${esc(o.code || o.name)}», эта строка уже не из заказа</span>`;
+      else if(qty > o.free) html += ` <span class="bad">— больше, чем осталось по заказу</span>`;
+      box.innerHTML = html;
+    }
     function hintFor(block){
       const h = block.querySelector(".item-hint");
       const code = normCode(block.querySelector(".item-code").value);
+      ordHint(block, code);
       supHint(block, code);
       modemHint(block, code);
       h.className = "item-hint";
@@ -5618,7 +5637,7 @@
           <input type="text" class="item-code" list="${mode === "request" ? "requestCodes" : mode === "receipt" ? "receiptCodes" : "stockCodes"}" placeholder="Код" autocomplete="off">
           <input type="text" class="item-qty" inputmode="numeric" placeholder="Кол-во">
           <button type="button" class="item-remove" title="Удалить позицию">×</button>
-        </div>${mode === "receipt" ? `<input type="text" class="item-name" placeholder="Наименование новой позиции (как в 1С)" hidden>` : ""}<div class="item-hint"></div>${mode === "receipt" ? `<div class="item-sup" hidden></div>` : ""}<div class="item-modem" hidden></div>`;
+        </div>${mode === "receipt" ? `<input type="text" class="item-name" placeholder="Наименование новой позиции (как в 1С)" hidden>` : ""}<div class="item-hint"></div>${mode === "request" ? `<div class="item-ord" hidden></div>` : ""}${mode === "receipt" ? `<div class="item-sup" hidden></div>` : ""}<div class="item-modem" hidden></div>`;
       listEl.appendChild(block);
       const nmInp = block.querySelector(".item-name");
       if(nmInp) nmInp.addEventListener("input", () => { nmInp.dataset.auto = ""; });   // вписали сами — не перезаписываем из 1С
@@ -5645,6 +5664,11 @@
       if(opsError) return "Сейчас не загружаются заявки (" + opsError + "). Нажмите «Обновить» и попробуйте снова.";
       const items = collect();
       if(!items.length) return "Добавьте хотя бы одну позицию";
+      for(const b of listEl.querySelectorAll(".item-block")){
+        const o = b._ord, q = b.querySelector(".item-qty").value.replace(/\s/g, "");
+        if(o && normCode(b.querySelector(".item-code").value) === o.key && /^\d+$/.test(q) && Number(q) > o.free)
+          return `«${o.code || o.name}»: по заказу №${o.order} в эту заявку можно ${fmtNum(o.free)}, указано ${q}`;
+      }
       const totals = {};
       for(const it of items){
         if(!it.code || !it.qty) return "Заполните код и количество для каждой позиции";
@@ -5685,6 +5709,30 @@
       if(!items.length) add();
       updateRemove(); refresh();
     }
+    // позиции заказа 1С: {order, items:[{code, name, left, inReq}]}; количество = осталось − уже в заявках, ноль и меньше — не ставим
+    function fillOrder(comp){
+      const rows = [], full = [];
+      comp.items.forEach(it => {
+        const free = Math.max(0, Math.round(((Number(it.left) || 0) - (Number(it.inReq) || 0)) * 1000) / 1000);
+        if(free <= 0){ full.push(it.code || it.name); return; }
+        rows.push({order: comp.order, code: it.code, name: it.name, key: normCode(it.code || it.name), left: Number(it.left) || 0, inReq: Number(it.inReq) || 0, free});
+      });
+      listEl.innerHTML = "";
+      rows.forEach(o => {
+        const b = add();
+        b._ord = o;
+        b.querySelector(".item-code").value = o.code || o.name;
+        b.querySelector(".item-qty").value = Number.isInteger(o.free) ? String(o.free) : "";
+      });
+      if(!rows.length) add();
+      updateRemove(); refresh();
+      return {added: rows.length, full};
+    }
+    // строки, введённые вручную (не из заказа), — перед заменой спрашиваем
+    function hasManual(){
+      return [...listEl.querySelectorAll(".item-block")].some(b => !b._ord &&
+        (b.querySelector(".item-code").value.trim() || b.querySelector(".item-qty").value.trim()));
+    }
     // что запомнить: название у поставщика → выбранный код (модемы сервер не запоминает)
     function learn(){
       return [...listEl.querySelectorAll(".item-block")].filter(b => b._sup && !b._sup.modem)
@@ -5692,7 +5740,7 @@
     }
     return {
       reset(){ listEl.innerHTML = ""; add(); },
-      refresh, collect, validate, fill, learn,
+      refresh, collect, validate, fill, learn, fillOrder, hasManual,
       focusFirst(){ const f = listEl.querySelector(".item-code"); if(f) f.focus(); }
     };
   }
@@ -5780,7 +5828,48 @@
     const m = /^\s*(?:№\s*)?(?:0*(\d{1,4})\s*-\s*)?0*(\d{2,7})\b/.exec(String(v || ""));
     return m ? (m[1] || "10") + "-" + m[2] : "";
   }
-  document.getElementById("fldNoOrder").addEventListener("change", e => { const f = document.getElementById("fldOrder1c"); f.disabled = e.target.checked; if(e.target.checked) f.value = ""; });
+  document.getElementById("fldNoOrder").addEventListener("change", e => { const f = document.getElementById("fldOrder1c"); f.disabled = e.target.checked; if(e.target.checked){ f.value = ""; orderNote(""); ordAsked = ""; } });
+  // выбрали заказ 1С → подставляем его состав из отчёта «QMT состав заказов» (только по номеру заказа, без подбора)
+  let ordSeq = 0, ordAsked = "";
+  function orderNote(html, bad){
+    const n = document.getElementById("order1cNote");
+    n.hidden = !html; n.innerHTML = html || ""; n.classList.toggle("bad", !!bad);
+  }
+  async function onOrder1cPicked(){
+    const f = document.getElementById("fldOrder1c");
+    const no = order1cOf(f.value);
+    if(!no || no === ordAsked || isIssued()) return;
+    ordAsked = no;
+    const seq = ++ordSeq;
+    orderNote(`Загружаю состав заказа №${esc(no)}…`);
+    let comp;
+    try{ comp = await api("orderComp", {order: no}); }
+    catch(err){ if(seq === ordSeq){ orderNote(`Не получилось загрузить состав заказа: ${esc(err.message)}. Позиции можно ввести вручную.`, true); ordAsked = ""; } return; }
+    if(seq !== ordSeq || order1cOf(f.value) !== no) return;
+    const when = comp.loadedAt ? ` (отчёт 1С от ${esc(comp.loadedAt)})` : "";
+    if(!comp.found || !comp.items || !comp.items.length){
+      orderNote(comp.loadedAt
+        ? `В отчёте «QMT состав заказов»${when} нет заказа №${esc(no)} или по нему всё отгружено — позиции вводите вручную.`
+        : `Отчёт «QMT состав заказов» ещё не загружен — позиции вводите вручную.`);
+      return;
+    }
+    const apply = () => {
+      const r = requestEditor.fillOrder(comp);
+      const fullTxt = r.full.length ? ` Уже полностью в заявках, не ставлю: ${r.full.map(esc).join(", ")}.` : "";
+      orderNote(r.added
+        ? `Подставил ${r.added} поз. из заказа №${esc(no)}${when}. Можно удалить строку, уменьшить количество или добавить позицию.${fullTxt}`
+        : `По заказу №${esc(no)} всё уже стоит в заявках, которые 1С ещё не провела.${fullTxt}`, !r.added);
+    };
+    if(!requestEditor.hasManual()){ apply(); return; }
+    orderNote(`В заказе №${esc(no)} ${comp.items.length} поз.${when}, а в заявке уже есть введённые позиции. <button type="button" class="adj-btn" id="ordReplace">Заменить составом заказа</button> <button type="button" class="adj-btn" id="ordKeep">Оставить мои</button>`);
+    document.getElementById("ordReplace").addEventListener("click", apply);
+    document.getElementById("ordKeep").addEventListener("click", () => orderNote(`Оставил ваши позиции; состав заказа №${esc(no)} не подставлял.`));
+  }
+  document.getElementById("fldOrder1c").addEventListener("change", onOrder1cPicked);
+  document.getElementById("fldOrder1c").addEventListener("input", e => {
+    if(!order1cOf(e.target.value)){ ordAsked = ""; ordSeq++; orderNote(""); return; }
+    if(/·/.test(e.target.value)) onOrder1cPicked();   // выбрали из списка
+  });
   const submitLabelOf = () => isDirectRequest() ? "Зафиксировать" : isIssued() ? "Записать выдачу" : "Отправить на склад";
   document.querySelectorAll('input[name="source"]').forEach(i => i.addEventListener("change", ()=>{
     hideMsg(document.getElementById("requestFormError")); applyRequestSource();
@@ -5797,6 +5886,7 @@
       document.getElementById("fldRequestComment").value = "";
       document.getElementById("fldOrder1c").value = ""; document.getElementById("fldOrder1c").disabled = false;
       document.getElementById("fldNoOrder").checked = false;
+      ordAsked = ""; ordSeq++; orderNote("");
       loadOrders1c();
       document.querySelectorAll('input[name="realized"]').forEach(i => { i.checked = false; });
       document.querySelector('input[name="source"][value="stock"]').checked = true;
