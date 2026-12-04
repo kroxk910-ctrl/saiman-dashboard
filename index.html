@@ -5821,7 +5821,7 @@
     try{
       const r = await api("orders1cOpen", {});
       orders1c = r.orders || [];
-      document.getElementById("order1cList").innerHTML = orders1c.map(o => `<option value="${esc(o.no)} · ${esc(o.client)}">${esc(o.date)}${o.sum ? " · " + fmtNum(o.sum) + " ₸" : ""}</option>`).join("");
+      document.getElementById("order1cList").innerHTML = orders1c.map(o => `<option value="${esc(o.no)}${o.client ? " · " + esc(o.client) : ""}">${esc(o.date)}${o.sum ? " · " + fmtNum(o.sum) + " ₸" : ""}</option>`).join("");
     }catch(e){ /* список не обязателен — номер можно ввести руками */ }
   }
   function order1cOf(v){
@@ -5868,7 +5868,8 @@
   document.getElementById("fldOrder1c").addEventListener("change", onOrder1cPicked);
   document.getElementById("fldOrder1c").addEventListener("input", e => {
     if(!order1cOf(e.target.value)){ ordAsked = ""; ordSeq++; orderNote(""); return; }
-    if(/·/.test(e.target.value)) onOrder1cPicked();   // выбрали из списка
+    const val = e.target.value.trim();
+    if(/·/.test(val) || orders1c.some(o => o.no === val)) onOrder1cPicked();   // выбрали из списка
   });
   const submitLabelOf = () => isDirectRequest() ? "Зафиксировать" : isIssued() ? "Записать выдачу" : "Отправить на склад";
   document.querySelectorAll('input[name="source"]').forEach(i => i.addEventListener("change", ()=>{
